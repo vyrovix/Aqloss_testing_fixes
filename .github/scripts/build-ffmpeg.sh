@@ -8,9 +8,9 @@ version="7.1.1"
 sha256="733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1"
 
 case "${host}" in
-  linux | darwin | windows) ;;
+  linux | windows) ;;
   *)
-    echo "host must be linux, darwin, or windows" >&2
+    echo "host must be linux or windows" >&2
     exit 1
     ;;
 esac

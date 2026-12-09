@@ -75,8 +75,7 @@ symphonia-bundle-flac = { path = "vendor/symphonia-bundle-flac" }
 opt-level = 3
 lto = true
 codegen-units = 1
-# Do not strip release artifacts: macOS/iOS link a staticlib (.a) via
-# CocoaPods, and stripping removes Lua symbols needed at the final link step.
+# Keep release artifacts unstripped so downstream static links retain symbols.
 strip = false
 
 [profile.dev]

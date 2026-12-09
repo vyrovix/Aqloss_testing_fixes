@@ -60,7 +60,7 @@ class _TrackGridItemState extends ConsumerState<TrackGridItem> {
     final isPlaying = player.currentTrack?.path == widget.track.path;
     final format = AudioFormat.fromExtension(widget.track.format);
     final isDesktop =
-        Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+        Platform.isWindows || Platform.isLinux;
     final isM3 = context.isMaterial3Ui;
 
     final content = _GridContent(

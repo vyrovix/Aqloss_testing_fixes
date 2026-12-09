@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/l10n/l10n.dart';
 
 bool get _isDesktop =>
-    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+    Platform.isWindows || Platform.isLinux;
 
 Future<void> showTrackContextMenu({
   required BuildContext context,

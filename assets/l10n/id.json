@@ -290,7 +290,6 @@
   "folders.permission": "Izin penyimpanan diperlukan untuk memindai folder musik",
   "folders.open_failed": "Folder itu tidak bisa dibuka",
   "folders.android_unusable": "Folder ini tidak bisa dipindai. Pilih folder di penyimpanan internal, misalnya Musik.",
-  "folders.ios_hint": "Salin lagu ke Files, On My iPhone, Aqloss. Tambah Folder hanya untuk folder yang dipilih di Files.",
 
   "_output": "",
   "output.scanning": "Memindai perangkat audio…",
@@ -491,7 +490,6 @@
   "support.indonesia_sub": "QRIS, transfer bank, dan e-wallet lokal.",
   "support.open": "Buka",
   "support.logs": "Folder Log",
-  "support.share_logs": "Bagikan Log",
   "support.open_logs": "Buka Log",
   "support.backup": "Cadangan",
   "support.export": "Ekspor",

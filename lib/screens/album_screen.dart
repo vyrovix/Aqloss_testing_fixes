@@ -23,7 +23,7 @@ import 'package:aqloss/util/reduce_motion.dart';
 
 // Helpers
 bool get _isDesktop =>
-    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+    Platform.isWindows || Platform.isLinux;
 
 bool _isCompactWidth(BuildContext context) =>
     MediaQuery.sizeOf(context).width < 600;

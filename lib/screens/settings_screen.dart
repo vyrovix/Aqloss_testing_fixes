@@ -33,7 +33,6 @@ import 'package:aqloss/util/settings_backup.dart';
 import 'package:aqloss/util/support_links.dart';
 import 'package:aqloss/widgets/ui/ui_kit.dart';
 import 'package:aqloss/util/logger.dart';
-import 'package:aqloss/services/ios_folder_access.dart';
 import 'package:open_file/open_file.dart';
 
 // Top-level page entries
@@ -131,7 +130,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final narrow = MediaQuery.of(context).size.width < 640;
     final isDesktop =
-        Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+        Platform.isWindows || Platform.isLinux;
 
     // On narrow screens fall back to single-column
     if (narrow) {
@@ -876,9 +875,6 @@ class _MusicFoldersPane extends ConsumerWidget {
                   path: folders[i],
                   shortPath: _shortPath(folders[i]),
                   onRemove: () async {
-                    if (await IosFolderAccess.isDocumentsFolder(folders[i])) {
-                      return;
-                    }
                     await ref
                         .read(libraryProvider.notifier)
                         .removeFolder(folders[i]);
@@ -909,18 +905,6 @@ class _MusicFoldersPane extends ConsumerWidget {
             ),
           ],
         ),
-        if (Platform.isIOS) ...[
-          const SizedBox(height: 12),
-          Text(
-            tr(kIosMusicFolderHint),
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.4,
-              color: cs.onSurface.withValues(alpha: 0.32),
-            ),
-          ),
-        ],
-
         if (library.totalTracks > 0) ...[
           const SizedBox(height: 20),
           _SettingsCard(
@@ -1541,7 +1525,7 @@ class _DisplayPane extends ConsumerWidget {
                 onChanged: (_) => n.toggleShowTitleBar(),
               ),
             ],
-            if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) ...[
+            if (Platform.isWindows || Platform.isLinux) ...[
               _Div(),
               _ToggleRow(
                 icon: Icons.desktop_windows_outlined,
@@ -2521,8 +2505,6 @@ class _DownloadButtonState extends State<_DownloadButton> {
             Process.run('cmd', ['/c', 'start', widget.url]);
           } else if (Platform.isLinux) {
             Process.run('xdg-open', [widget.url]);
-          } else if (Platform.isMacOS) {
-            Process.run('open', [widget.url]);
           }
         },
         child: AnimatedContainer(
@@ -2568,7 +2550,7 @@ class _IntegrationsPane extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
 
-    if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) {
+    if (!Platform.isWindows && !Platform.isLinux) {
       return _Pane(
         page: _SettingsPage.integrations,
         children: [
@@ -2859,19 +2841,9 @@ class _AboutPane extends ConsumerWidget {
                     ),
                   ),
                   _HoverTextBtn(
-                    label: Platform.isIOS
-                        ? tr('support.share_logs')
-                        : tr('support.open_logs'),
+                    label: tr('support.open_logs'),
                     onTap: () async {
                       final logDir = await Logger.logDirectory();
-                      if (Platform.isIOS) {
-                        final files = [
-                          for (final e in logDir.listSync(recursive: true))
-                            if (e is File) e.path,
-                        ];
-                        await IosFolderAccess.shareFiles(files);
-                        return;
-                      }
                       OpenFile.open(logDir.path);
                     },
                   ),

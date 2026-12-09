@@ -49,7 +49,7 @@ class PlaylistIOService {
           .trim();
       final fileName = '$safeName.$_kExtension';
 
-      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      if (Platform.isWindows || Platform.isLinux) {
         final uri = await FilePicker.saveFile(
           bytes: utf8.encode(json),
           dialogTitle: tr('playlists.export'),

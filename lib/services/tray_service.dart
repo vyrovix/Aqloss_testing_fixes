@@ -29,7 +29,7 @@ class TrayService with TrayListener {
       await _starting;
       return;
     }
-    if (!(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!(Platform.isWindows || Platform.isLinux)) {
       return;
     }
     final start = _doInit();
@@ -144,10 +144,6 @@ class TrayService with TrayListener {
 
   @override
   void onTrayIconMouseDown() {
-    if (Platform.isMacOS) {
-      trayManager.popUpContextMenu();
-      return;
-    }
     onShow?.call();
   }
 

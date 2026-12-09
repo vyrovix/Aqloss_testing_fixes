@@ -75,7 +75,7 @@ class MiniPlayerWindow {
   static String? _lastArtPath;
 
   static Future<void> toggle(BuildContext context) async {
-    if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) return;
+    if (!Platform.isWindows && !Platform.isLinux) return;
     if (_busy) return;
     _busy = true;
     try {

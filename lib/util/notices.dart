@@ -32,7 +32,6 @@ const kFolderPickFailedMessage = 'folders.open_failed';
 
 const kAndroidFolderUnusableMessage = 'folders.android_unusable';
 
-const kIosMusicFolderHint = 'folders.ios_hint';
 
 const kNightlyBuildTitle = 'updates.nightly';
 

@@ -22,9 +22,6 @@ files=(
   "${DIST}/Aqloss-android-arm64.apk"
   "${DIST}/Aqloss-android-arm32.apk"
   "${DIST}/Aqloss-android-x86_64.apk"
-  "${DIST}/Aqloss-macos.dmg"
-  "${DIST}/Aqloss-macos-portable.zip"
-  "${DIST}/Aqloss-ios.ipa"
 )
 
 for f in "${files[@]}"; do
@@ -46,7 +43,7 @@ Rolling builds from main. This tag is overwritten when main moves. Not a version
 
 Current binaries: app version **${APP_VERSION}**, commit \`${SHORT}\` (${DATE_UTC} UTC).
 
-macOS and iOS are unsigned. I don't test them regularly. Stable Windows / Linux / Android stay on [latest](https://github.com/${REPO}/releases/latest).
+Stable Windows / Linux / Android releases stay on [latest](https://github.com/${REPO}/releases/latest).
 
 ## Downloads
 
@@ -65,16 +62,6 @@ $(badge Aqloss-android-arm64.apk Android-ARM64 ARM64 android 3ddc84)
 $(badge Aqloss-android-arm32.apk Android-ARM32 ARM32 android 3ddc84)
 $(badge Aqloss-android-x86_64.apk Android-x86_64 x86_64 android 3ddc84)
 
-### macOS
-Unsigned. Gatekeeper will block it; right-click the app, Open.
-
-$(badge Aqloss-macos.dmg macOS-DMG DMG apple black)
-$(badge Aqloss-macos-portable.zip macOS-Portable Portable apple black)
-
-### iOS
-Unsigned IPA, sideload only.
-
-$(badge Aqloss-ios.ipa iOS-IPA IPA apple black)
 EOF
 )"
 

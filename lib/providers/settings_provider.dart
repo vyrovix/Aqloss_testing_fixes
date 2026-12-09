@@ -77,7 +77,7 @@ AudioOutputMode platformDefaultOutputMode({bool? windows}) {
 
 bool platformDefaultDiscordRpc({bool? desktop}) {
   final isDesktop =
-      desktop ?? (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+      desktop ?? (Platform.isWindows || Platform.isLinux);
   return isDesktop;
 }
 

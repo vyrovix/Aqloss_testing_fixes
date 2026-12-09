@@ -288,7 +288,6 @@
   "folders.permission": "Storage permission is required to scan music folders",
   "folders.open_failed": "Could not open that folder",
   "folders.android_unusable": "This folder cannot be scanned. Pick a folder on internal storage, such as Music.",
-  "folders.ios_hint": "Copy tracks into Files, On My iPhone, Aqloss. Add Folder only works for folders you pick in Files.",
 
   "_output": "",
   "output.scanning": "Scanning audio devices…",
@@ -489,7 +488,6 @@
   "support.indonesia_sub": "QRIS, bank transfer, and local e-wallets.",
   "support.open": "Open",
   "support.logs": "Logs Folder",
-  "support.share_logs": "Share Logs",
   "support.open_logs": "Open Logs",
   "support.backup": "Backup",
   "support.export": "Export",

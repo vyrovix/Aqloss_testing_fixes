@@ -20,7 +20,7 @@ import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/util/reduce_motion.dart';
 
 bool get _isDesktop =>
-    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+    Platform.isWindows || Platform.isLinux;
 
 // Artist model
 class ArtistInfo {

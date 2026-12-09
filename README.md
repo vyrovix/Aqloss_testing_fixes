@@ -23,7 +23,7 @@ Here i test dumb changes, some/most with AI. Don't use this repo. It's designed 
 ---
 
 > [!NOTE]
-> Windows, Linux, and Android are the platforms I actually ship. macOS and iOS compile; I don't test them regularly.
+> Windows, Linux, and Android are the supported platforms.
 
 On Windows, **WASAPI Exclusive** can send the stream straight to the device (no OS mixer). Linux can do the same on ALSA hardware (`hw:`). Volume, EQ, ReplayGain, and the rest of the DSP stay off in that mode - that's the point. Shared mode goes through the mixer. Bit-perfect still needs a DAC/driver that won't resample behind your back.
 
@@ -46,7 +46,7 @@ On Windows, **WASAPI Exclusive** can send the stream straight to the device (no 
 
 ## Formats
 
-DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm not adding a second path for it. AC-3 and E-AC-3 are the exception: Linux, Windows, and macOS packages include a small ffmpeg, and Flathub builds the same one into the app. A local build uses ffmpeg from PATH. Output is downmixed to stereo. Android and iOS do not ship it.
+DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm not adding a second path for it. AC-3 and E-AC-3 are the exception: Linux and Windows packages include a small ffmpeg, and Flathub builds the same one into the app. A local build uses ffmpeg from PATH. Output is downmixed to stereo. Android does not ship it.
 
 | Format | Extensions | Notes |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm no
 
 GitHub [releases](https://github.com/nokarin-dev/aqloss/releases/latest) (Windows installer/portable, Linux `.deb` / `.rpm` / AppImage / tarball, Android APKs). Linux is also on [Flathub](https://flathub.org/apps/xyz.nokarin.aqloss).
 
-A rolling [nightly](https://github.com/nokarin-dev/aqloss/releases/tag/nightly) from main has those plus unsigned macOS and iOS.
+A rolling [nightly](https://github.com/nokarin-dev/aqloss/releases/tag/nightly) from main has the same platform packages.
 
 No AUR package yet. They closed new account registration, so I can't upload `aqloss-bin` until that opens again. Use GitHub or Flathub until then.
 
 The Windows installer is not code-signed. SmartScreen will complain; More info → Run anyway.
 
-macOS and iOS compile; I don't test them regularly. They only ship on nightly.
 
 ---
 

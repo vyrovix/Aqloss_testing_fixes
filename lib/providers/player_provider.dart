@@ -331,7 +331,6 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
     try {
       final exclusive =
           !Platform.isAndroid &&
-          !Platform.isIOS &&
           settings?.outputMode == AudioOutputMode.exclusive;
 
       await Future.delayed(const Duration(milliseconds: 600));

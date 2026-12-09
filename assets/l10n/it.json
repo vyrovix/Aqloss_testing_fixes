@@ -288,7 +288,6 @@
   "folders.permission": "È necessaria l'autorizzazione allo spazio di archiviazione per scansionare le cartelle musicali",
   "folders.open_failed": "Impossibile aprire quella cartella",
   "folders.android_unusable": "Questa cartella non può essere scansionata. Scegli una cartella nella memoria interna, come Musica.",
-  "folders.ios_hint": "Copia i brani in File, Su iPhone, Aqloss. Aggiungi cartella funziona solo per cartelle scelte in File.",
   
   "_output": "",
   "output.scanning": "Scansione dispositivi audio in corso…",
@@ -489,7 +488,6 @@
   "support.indonesia_sub": "QRIS, bonifico bancario e wallet locali.",
   "support.open": "Apri",
   "support.logs": "Cartella Log",
-  "support.share_logs": "Condividi Log",
   "support.open_logs": "Apri Log",
   "support.backup": "Backup",
   "support.export": "Esporta",

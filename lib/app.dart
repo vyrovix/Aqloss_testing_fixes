@@ -26,7 +26,7 @@ import 'screens/home_screen.dart';
 
 bool get _isLinux => Platform.isLinux;
 bool get _isDesktop =>
-    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+    Platform.isWindows || Platform.isLinux;
 
 class AqlossApp extends ConsumerStatefulWidget {
   const AqlossApp({super.key});
@@ -208,7 +208,7 @@ class _AqlossMaterialApp extends StatelessWidget {
 
     final useM3 = settings.uiFramework == UiFramework.material3;
     final isDesktop =
-        Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+        Platform.isWindows || Platform.isLinux;
     final compactDesktop = useM3 && isDesktop;
 
     final lightTheme = useM3

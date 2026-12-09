@@ -46,7 +46,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WindowListener {
   bool _sidebarCollapsed = false;
 
   bool get _isDesktop =>
-      Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+      Platform.isWindows || Platform.isLinux;
 
   @override
   void initState() {

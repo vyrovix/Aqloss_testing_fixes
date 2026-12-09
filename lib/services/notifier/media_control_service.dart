@@ -29,9 +29,7 @@ class MediaControlService {
   static bool get _isSupported =>
       Platform.isLinux ||
       Platform.isWindows ||
-      Platform.isAndroid ||
-      Platform.isIOS ||
-      Platform.isMacOS;
+      Platform.isAndroid;
 
   static Future<void> init({
     required void Function() onPlay,
@@ -65,7 +63,7 @@ class MediaControlService {
         onPrevious: onPrevious,
         onSeek: onSeek,
       );
-    } else if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+    } else if (Platform.isAndroid) {
       await mobile.MediaControlPlatform.init(
         onPlay: onPlay,
         onPause: onPause,
@@ -146,7 +144,7 @@ class MediaControlService {
         duration: track.duration,
         artBytes: art,
       );
-    } else if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+    } else if (Platform.isAndroid) {
       await mobile.MediaControlPlatform.update(
         title: track.displayTitle,
         artist: track.displayArtist,
@@ -164,7 +162,7 @@ class MediaControlService {
       linux.MediaControlPlatform.clear();
     } else if (Platform.isWindows) {
       windows.MediaControlPlatform.clear();
-    } else if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+    } else if (Platform.isAndroid) {
       mobile.MediaControlPlatform.clear();
     }
     _lastArtPath = null;
@@ -176,7 +174,7 @@ class MediaControlService {
       linux.MediaControlPlatform.dispose();
     } else if (Platform.isWindows) {
       windows.MediaControlPlatform.dispose();
-    } else if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
+    } else if (Platform.isAndroid) {
       mobile.MediaControlPlatform.dispose();
     }
     _initialized = false;

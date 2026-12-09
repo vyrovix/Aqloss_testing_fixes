@@ -193,67 +193,6 @@ jobs:
             Aqloss-android-arm32.apk
             Aqloss-android-x86_64.apk
 
-  build-macos:
-    name: macOS
-    needs: [gate]
-    if: needs.gate.outputs.should_build == 'true'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select Xcode
-        run: bash .github/scripts/select-xcode.sh
-      - uses: ./.github/actions/setup-aqloss
-        with:
-          rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - name: Build macOS release
-        run: flutter build macos --release --dart-define=AQLOSS_CHANNEL=${{ env.AQLOSS_CHANNEL }}
-      - name: Smoke test macOS launch
-        run: bash .github/scripts/smoke-macos.sh
-      - name: Bundle ffmpeg
-        run: |
-          brew list xz >/dev/null 2>&1 || brew install xz
-          bash .github/scripts/build-ffmpeg.sh "${RUNNER_TEMP}/ffmpeg" darwin
-          bash .github/scripts/stage-ffmpeg.sh "${RUNNER_TEMP}/ffmpeg" \
-            build/macos/Build/Products/Release/Aqloss.app/Contents/MacOS
-      - name: Package DMG and zip (unsigned)
-        run: |
-          APP="build/macos/Build/Products/Release/Aqloss.app"
-          [ -d "$APP" ] || { echo "Missing $APP"; find build/macos -name '*.app' | head -20; exit 1; }
-          hdiutil create -volname "Aqloss" -srcfolder "$APP" -ov -format UDZO "Aqloss-macos.dmg"
-          ditto -c -k --sequesterRsrc --keepParent "$APP" Aqloss-macos-portable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos
-          if-no-files-found: error
-          path: |
-            Aqloss-macos.dmg
-            Aqloss-macos-portable.zip
-
-  build-ios:
-    name: iOS
-    needs: [gate]
-    if: needs.gate.outputs.should_build == 'true'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select Xcode
-        run: bash .github/scripts/select-xcode.sh
-      - name: Download iOS platform
-        timeout-minutes: 45
-        run: bash .github/scripts/ensure-ios-platform.sh
-      - uses: ./.github/actions/setup-aqloss
-        with:
-          rust-targets: aarch64-apple-ios,aarch64-apple-ios-sim
-      - name: Build iOS (no codesign)
-        run: bash .github/scripts/build-ios-unsigned.sh --dart-define=AQLOSS_CHANNEL=${{ env.AQLOSS_CHANNEL }}
-      - name: Package unsigned IPA
-        run: bash .github/scripts/package-ios-ipa.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          if-no-files-found: error
-          path: Aqloss-ios.ipa
-
   publish:
     name: Update nightly release
     if: github.ref == 'refs/heads/main'
@@ -262,8 +201,6 @@ jobs:
       - build-linux-rpm
       - build-windows
       - build-android
-      - build-macos
-      - build-ios
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

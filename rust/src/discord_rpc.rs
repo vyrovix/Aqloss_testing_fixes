@@ -1,13 +1,13 @@
 use anyhow::Result;
 use discord_presence::{models::Activity, models::ActivityType, Client};
 use std::sync::{Mutex, OnceLock};
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(target_os = "android"))]
 use std::thread;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(target_os = "android"))]
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(target_os = "android"))]
 const CLIENT_ID: u64 = 1495825548109414564;
 
 // Discord state field max is 128 chars
@@ -32,11 +32,11 @@ fn rpc() -> &'static Mutex<Option<RpcState>> {
 }
 
 fn ensure_ready(guard: &mut Option<RpcState>) {
-    #[cfg(any(target_os = "ios", target_os = "android"))]
+    #[cfg(target_os = "android")]
     {
         let _ = guard;
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    #[cfg(not(target_os = "android"))]
     {
         if guard.as_ref().map(|s| s.ready).unwrap_or(false) {
             return;

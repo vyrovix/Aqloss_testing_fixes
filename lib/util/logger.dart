@@ -34,7 +34,6 @@ class Logger {
   static late final Map<LogTarget, File> _files;
 
   static Future<Directory> _rootDir() async {
-    if (Platform.isIOS) return getApplicationDocumentsDirectory();
     return getApplicationSupportDirectory();
   }
 

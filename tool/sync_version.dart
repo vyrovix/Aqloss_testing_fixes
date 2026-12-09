@@ -64,13 +64,6 @@ void main() {
     RegExp(r'^version:\s*.+$', multiLine: true),
     'version: $pubspecVersion',
   );
-  for (final platform in ['ios', 'macos']) {
-    _replaceInFile(
-      '${root.path}/rust_builder/$platform/aqloss_rust_core.podspec',
-      RegExp(r"s\.version\s*=\s*'[^']+'"),
-      "s.version          = '$version'",
-    );
-  }
 
   // Windows
   _replaceInFile(

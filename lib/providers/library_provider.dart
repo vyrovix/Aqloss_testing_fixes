@@ -10,7 +10,6 @@ import 'package:aqloss/models/audio_format.dart';
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/plugins/plugin_api.dart';
 import 'package:aqloss/plugins/plugin_registry.dart';
-import 'package:aqloss/services/ios_folder_access.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/src/rust/lib.dart' show TrackInfo;
 import 'package:aqloss/util/library_filter.dart';
@@ -250,9 +249,7 @@ class LibraryNotifier extends StateNotifier<LibraryState> {
   Future<void> _init() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_kFoldersKey) ?? [];
-    final saved = await IosFolderAccess.ensureMusicFolder(raw);
-    if (!listEquals(raw, saved)) await _saveFolders(saved);
-    await IosFolderAccess.startAll(saved);
+    final saved = raw;
     if (saved.isEmpty) {
       if (mounted) {
         state = state.copyWith(folders: saved, status: LibraryStatus.done);
@@ -320,13 +317,10 @@ class LibraryNotifier extends StateNotifier<LibraryState> {
     final updated = [...state.folders, folderPath];
     state = state.copyWith(folders: updated, status: LibraryStatus.scanning);
     await _saveFolders(updated);
-    await IosFolderAccess.startAll([folderPath]);
     await _scanAll(updated);
   }
 
   Future<void> removeFolder(String folderPath) async {
-    if (await IosFolderAccess.isDocumentsFolder(folderPath)) return;
-    await IosFolderAccess.stop(folderPath);
     final updated = state.folders.where((f) => f != folderPath).toList();
     state = state.copyWith(folders: updated, status: LibraryStatus.scanning);
     await _saveFolders(updated);

@@ -23,7 +23,7 @@ final _container = ProviderContainer();
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final isDesktop = !Platform.isAndroid && !Platform.isIOS;
+  final isDesktop = Platform.isWindows || Platform.isLinux;
 
   if (isDesktop) {
     await windowManager.ensureInitialized();
@@ -44,7 +44,6 @@ void main(List<String> args) async {
         minimumSize: const Size(800, 600),
         center: true,
         titleBarStyle: TitleBarStyle.hidden,
-        windowButtonVisibility: Platform.isMacOS ? false : null,
         skipTaskbar: false,
         title: 'Aqloss',
         backgroundColor: Platform.isLinux ? Colors.transparent : null,

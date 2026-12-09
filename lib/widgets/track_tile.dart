@@ -49,7 +49,7 @@ class TrackTile extends ConsumerWidget {
         : aq.onSurface.withValues(alpha: 0.70);
 
     final isDesktop =
-        Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+        Platform.isWindows || Platform.isLinux;
 
     final tileBody = _TileBody(
       track: track,

@@ -3,7 +3,7 @@ name: Bug report
 about: Create a report to help us improve
 title: "[BUG]"
 labels:
-  "bug, platform: android, platform: ios, platform: linux, platform: macos,
+  "bug, platform: android, platform: linux,
   platform: windows"
 assignees: nokarin-dev
 ---
@@ -33,8 +33,8 @@ If applicable, add screenshots to help explain your problem.
 
 **Smartphone (please complete the following information):**
 
-- Device: [e.g. iPhone6]
-- OS: [e.g. iOS8.1]
+- Device: [e.g. Pixel 9]
+- OS: [e.g. Android 15]
 - Version [e.g. 22]
 - Aqloss version [e.g v0.2.0]
 

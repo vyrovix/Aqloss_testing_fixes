@@ -372,7 +372,7 @@ class PluginRegistry {
   }
 
   Future<Directory> pluginsDir() async {
-    if (Platform.isLinux || Platform.isMacOS || Platform.isWindows) {
+    if (Platform.isLinux || Platform.isWindows) {
       final home =
           Platform.environment['HOME'] ??
           Platform.environment['USERPROFILE'] ??

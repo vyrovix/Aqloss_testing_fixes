@@ -379,7 +379,7 @@ class _SettingsWatcherState extends ConsumerState<SettingsWatcher> {
 
   void _syncTray(SettingsState s, PlayerState player) {
     if (!s.loaded) return;
-    if (!(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) return;
+    if (!(Platform.isWindows || Platform.isLinux)) return;
 
     if (!_trayStarted) {
       _trayStarted = true;
