@@ -16,91 +16,66 @@ permissions:
 
 jobs:
   quality:
-    name: Analyze
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-aqloss
-
-      - name: Dart analyze
-        run: flutter analyze --no-fatal-infos
-
-      - name: Installer analyze
-        working-directory: installer
-        run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test
-
-  rust:
-    name: Rust check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-aqloss
-        with:
-          install-linux-audio-deps: "true"
-
-      - name: cargo check
-        working-directory: rust
-        run: cargo check --release
-
-  bundle-ffmpeg:
-    name: Bundle ffmpeg
+    name: Dart and Rust checks
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install toolchain
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential curl xz-utils pkg-config gcc-mingw-w64-x86-64
-
-      - name: Build Linux and Windows ffmpeg
-        run: |
-          bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg linux
-          bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg.exe windows
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ffmpeg-bins
-          retention-days: 1
-          if-no-files-found: error
-          path: ffmpeg-bins/
-
-  build-linux:
-    name: Linux
-    needs: [quality, rust, bundle-ffmpeg]
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/read-version
-        id: version
-
       - uses: ./.github/actions/setup-aqloss
         with:
           install-linux-deps: "true"
+      - name: Dart analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Dart tests
+        run: flutter test
+      - name: Check Rust audio core
+        run: cargo check --manifest-path rust/Cargo.toml
+      - name: Check Rust Linux runner
+        run: cargo check --manifest-path linux/runner/Cargo.toml
+      - name: Check Rust build tool
+        run: cargo check --manifest-path tools/aqloss-build/Cargo.toml
 
-      - name: Build Linux release
-        run: flutter build linux --release
+  bundle-ffmpeg:
+    name: Bundle Linux ffmpeg
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc make libc6-dev curl xz-utils
+      - name: Build FFmpeg
+        run: bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-linux
+          retention-days: 1
+          if-no-files-found: error
+          path: ffmpeg-bins/ffmpeg
 
+  build-linux:
+    name: Linux packages
+    needs: [quality, bundle-ffmpeg]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/read-version
+        id: version
+      - uses: ./.github/actions/setup-aqloss
+        with:
+          install-linux-deps: "true"
+      - name: Build Rust-hosted Linux application
+        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
       - uses: actions/download-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           path: ffmpeg-bins
-
       - name: Stage bundled ffmpeg
         run: bash .github/scripts/stage-ffmpeg.sh ffmpeg-bins/ffmpeg build/linux/x64/release/bundle
-
-      - name: Package .deb, AppImage, portable
+      - name: Package Linux distributions
         run: |
           bash .github/scripts/package-deb.sh "${{ steps.version.outputs.version }}"
           bash .github/scripts/package-appimage.sh
           bash .github/scripts/package-portable.sh
-
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -113,47 +88,34 @@ jobs:
             Aqloss-linux-portable.tar.gz
 
   build-linux-rpm:
-    name: Linux (RPM)
-    needs: [quality, rust, bundle-ffmpeg]
+    name: Linux RPM package
+    needs: [quality, bundle-ffmpeg]
     runs-on: ubuntu-latest
     container:
       image: fedora:42
     env:
       GIT_CONFIG_GLOBAL: /root/.gitconfig-ci
     steps:
-      # Bare fedora images have no git; checkout/config need it first.
       - name: Install git
         run: dnf install -y git
-
       - uses: actions/checkout@v4
-
       - name: Configure Git safe directory
         run: bash .github/scripts/git-safe-directory.sh
-
       - uses: ./.github/actions/read-version
         id: version
-
       - name: Install build dependencies
         run: bash .github/scripts/fedora-rpm-deps.sh
-
       - uses: ./.github/actions/setup-aqloss
-        with:
-          install-linux-deps: "false"
-
-      - name: Build Linux release
-        run: flutter build linux --release
-
+      - name: Build Rust-hosted Linux application
+        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
       - uses: actions/download-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           path: ffmpeg-bins
-
       - name: Stage bundled ffmpeg
         run: bash .github/scripts/stage-ffmpeg.sh ffmpeg-bins/ffmpeg build/linux/x64/release/bundle
-
       - name: Package RPM
         run: bash .github/scripts/package-rpm.sh "${{ steps.version.outputs.version }}"
-
       - uses: actions/upload-artifact@v4
         with:
           name: linux-rpm
@@ -161,113 +123,17 @@ jobs:
           if-no-files-found: error
           path: Aqloss-linux-installer.rpm
 
-  build-windows:
-    name: Windows
-    needs: [quality, rust, bundle-ffmpeg]
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/read-version
-        id: version
-
-      - uses: ./.github/actions/setup-aqloss
-
-      - name: Build Windows release
-        run: flutter build windows --release
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: ffmpeg-bins
-          path: ffmpeg-bins
-
-      - name: Stage bundled ffmpeg
-        shell: pwsh
-        run: Copy-Item -Force ffmpeg-bins\ffmpeg.exe build\windows\x64\runner\Release\ffmpeg.exe
-
-      - name: Package installer and portable
-        shell: pwsh
-        run: |
-          .\.github\scripts\package-windows.ps1 -Version "${{ steps.version.outputs.version }}"
-          .\.github\scripts\verify-windows-installer.ps1
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          retention-days: 7
-          if-no-files-found: error
-          path: |
-            Aqloss-windows-installer.exe
-            Aqloss-windows-portable.zip
-
-  build-android:
-    name: Android
-    needs: [quality, rust]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: ./.github/actions/setup-aqloss
-        with:
-          rust-targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-
-      - name: Build split APKs
-        run: flutter build apk --release --split-per-abi
-
-      - name: Rename APK artifacts
-        run: |
-          set -euo pipefail
-          for src_dst in \
-            "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk:Aqloss-android-arm64.apk" \
-            "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk:Aqloss-android-arm32.apk" \
-            "build/app/outputs/flutter-apk/app-x86_64-release.apk:Aqloss-android-x86_64.apk"
-          do
-            src="${src_dst%%:*}"
-            dst="${src_dst##*:}"
-            [ -f "$src" ] || { echo "Missing APK: $src"; ls -la build/app/outputs/flutter-apk || true; exit 1; }
-            cp "$src" "$dst"
-          done
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android
-          retention-days: 7
-          if-no-files-found: error
-          path: |
-            Aqloss-android-arm64.apk
-            Aqloss-android-arm32.apk
-            Aqloss-android-x86_64.apk
-
   ci-ok:
     name: CI passed
     if: always()
-    needs:
-      - quality
-      - rust
-      - build-linux
-      - build-linux-rpm
-      - build-windows
-      - build-android
+    needs: [quality, build-linux, build-linux-rpm]
     runs-on: ubuntu-latest
     steps:
       - name: Check required jobs
         run: |
-          check() {
-            local name="$1"
-            local result="$2"
-            if [ "$result" != "success" ]; then
-              echo "Required job '$name' did not succeed (result=$result)"
+          for result in "${{ needs.quality.result }}" "${{ needs.build-linux.result }}" "${{ needs.build-linux-rpm.result }}"; do
+            if [ "$result" != success ]; then
+              echo "A required Linux job did not succeed (result=$result)"
               exit 1
             fi
-          }
-          check quality "${{ needs.quality.result }}"
-          check rust "${{ needs.rust.result }}"
-          check build-linux "${{ needs.build-linux.result }}"
-          check build-linux-rpm "${{ needs.build-linux-rpm.result }}"
-          check build-windows "${{ needs.build-windows.result }}"
-          check build-android "${{ needs.build-android.result }}"
+          done

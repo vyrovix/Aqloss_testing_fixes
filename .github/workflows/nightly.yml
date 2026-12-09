@@ -2,7 +2,6 @@ name: Nightly
 
 on:
   schedule:
-    # 00:00 UTC
     - cron: "0 0 * * *"
   workflow_dispatch:
 
@@ -30,32 +29,27 @@ jobs:
         run: bash .github/scripts/nightly-should-build.sh
 
   bundle-ffmpeg:
-    name: Bundle ffmpeg
+    name: Bundle Linux ffmpeg
     needs: [gate]
     if: needs.gate.outputs.should_build == 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install toolchain
+      - name: Install FFmpeg build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential curl xz-utils pkg-config gcc-mingw-w64-x86-64
-
-      - name: Build Linux and Windows ffmpeg
-        run: |
-          bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg linux
-          bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg.exe windows
-
+          sudo apt-get install -y gcc make libc6-dev curl xz-utils
+      - name: Build FFmpeg
+        run: bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg linux
       - uses: actions/upload-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           retention-days: 1
           if-no-files-found: error
-          path: ffmpeg-bins/
+          path: ffmpeg-bins/ffmpeg
 
   build-linux:
-    name: Linux
+    name: Linux packages
     needs: [gate, bundle-ffmpeg]
     if: needs.gate.outputs.should_build == 'true'
     runs-on: ubuntu-22.04
@@ -66,17 +60,18 @@ jobs:
       - uses: ./.github/actions/setup-aqloss
         with:
           install-linux-deps: "true"
-      - run: flutter build linux --release --dart-define=AQLOSS_CHANNEL=${{ env.AQLOSS_CHANNEL }}
+      - name: Build Rust-hosted Linux application
+        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
       - uses: actions/download-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           path: ffmpeg-bins
       - name: Stage bundled ffmpeg
         run: bash .github/scripts/stage-ffmpeg.sh ffmpeg-bins/ffmpeg build/linux/x64/release/bundle
-      - run: |
+      - name: Package Linux distributions
+        run: |
           bash .github/scripts/package-deb.sh "${{ steps.version.outputs.version }}"
-          UPDATE_INFO='gh-releases-zsync|nokarin-dev|Aqloss|nightly|Aqloss-x86_64.AppImage.zsync' \
-            bash .github/scripts/package-appimage.sh
+          UPDATE_INFO='gh-releases-zsync|nokarin-dev|Aqloss|nightly|Aqloss-x86_64.AppImage.zsync' bash .github/scripts/package-appimage.sh
           bash .github/scripts/package-portable.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -89,7 +84,7 @@ jobs:
             Aqloss-linux-portable.tar.gz
 
   build-linux-rpm:
-    name: Linux (RPM)
+    name: Linux RPM package
     needs: [gate, bundle-ffmpeg]
     if: needs.gate.outputs.should_build == 'true'
     runs-on: ubuntu-latest
@@ -108,113 +103,37 @@ jobs:
       - name: Install build dependencies
         run: bash .github/scripts/fedora-rpm-deps.sh
       - uses: ./.github/actions/setup-aqloss
-        with:
-          install-linux-deps: "false"
-      - run: flutter build linux --release --dart-define=AQLOSS_CHANNEL=${{ env.AQLOSS_CHANNEL }}
+      - name: Build Rust-hosted Linux application
+        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
       - uses: actions/download-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           path: ffmpeg-bins
       - name: Stage bundled ffmpeg
         run: bash .github/scripts/stage-ffmpeg.sh ffmpeg-bins/ffmpeg build/linux/x64/release/bundle
-      - run: bash .github/scripts/package-rpm.sh "${{ steps.version.outputs.version }}"
+      - name: Package RPM
+        run: bash .github/scripts/package-rpm.sh "${{ steps.version.outputs.version }}"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-rpm
           if-no-files-found: error
           path: Aqloss-linux-installer.rpm
 
-  build-windows:
-    name: Windows
-    needs: [gate, bundle-ffmpeg]
-    if: needs.gate.outputs.should_build == 'true'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/read-version
-        id: version
-      - uses: ./.github/actions/setup-aqloss
-      - run: flutter build windows --release --dart-define=AQLOSS_CHANNEL=${{ env.AQLOSS_CHANNEL }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: ffmpeg-bins
-          path: ffmpeg-bins
-      - name: Stage bundled ffmpeg
-        shell: pwsh
-        run: Copy-Item -Force ffmpeg-bins\ffmpeg.exe build\windows\x64\runner\Release\ffmpeg.exe
-      - shell: pwsh
-        run: |
-          .\.github\scripts\package-windows.ps1 -Version "${{ steps.version.outputs.version }}"
-          .\.github\scripts\verify-windows-installer.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          if-no-files-found: error
-          path: |
-            Aqloss-windows-installer.exe
-            Aqloss-windows-portable.zip
-
-  build-android:
-    name: Android
-    needs: [gate]
-    if: needs.gate.outputs.should_build == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: ./.github/actions/read-version
-        id: version
-      - uses: ./.github/actions/setup-aqloss
-        with:
-          rust-targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-      - name: Build APKs (debug certificate, not Play Store-signed)
-        run: flutter build apk --release --split-per-abi --dart-define=AQLOSS_CHANNEL=${{ env.AQLOSS_CHANNEL }}
-      - run: |
-          set -euo pipefail
-          for src_dst in \
-            "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk:Aqloss-android-arm64.apk" \
-            "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk:Aqloss-android-arm32.apk" \
-            "build/app/outputs/flutter-apk/app-x86_64-release.apk:Aqloss-android-x86_64.apk"
-          do
-            src="${src_dst%%:*}"
-            dst="${src_dst##*:}"
-            [ -f "$src" ] || { echo "Missing APK: $src"; ls -la build/app/outputs/flutter-apk || true; exit 1; }
-            cp "$src" "$dst"
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android
-          if-no-files-found: error
-          path: |
-            Aqloss-android-arm64.apk
-            Aqloss-android-arm32.apk
-            Aqloss-android-x86_64.apk
-
   publish:
     name: Update nightly release
     if: github.ref == 'refs/heads/main'
-    needs:
-      - build-linux
-      - build-linux-rpm
-      - build-windows
-      - build-android
+    needs: [build-linux, build-linux-rpm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - uses: ./.github/actions/read-version
         id: version
-
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-
       - name: Publish rolling nightly
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}

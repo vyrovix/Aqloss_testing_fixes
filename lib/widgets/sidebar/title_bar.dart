@@ -1,7 +1,7 @@
 import 'package:aqloss/plugins/plugin_theme.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:flutter/material.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:aqloss/services/linux_window_service.dart';
 
 class CustomTitleBar extends StatelessWidget {
   final bool isMaximized;
@@ -23,14 +23,8 @@ class CustomTitleBar extends StatelessWidget {
                   ? const Color(0xFF1A1A1A)
                   : Colors.white);
         return GestureDetector(
-          onPanStart: (_) => windowManager.startDragging(),
-          onDoubleTap: () async {
-            if (await windowManager.isMaximized()) {
-              windowManager.unmaximize();
-            } else {
-              windowManager.maximize();
-            }
-          },
+          onPanStart: (_) => LinuxWindowService.startDragging(),
+          onDoubleTap: LinuxWindowService.toggleMaximize,
           child: Container(
             height: 32,
             color: bar,
@@ -39,25 +33,19 @@ class CustomTitleBar extends StatelessWidget {
                 const Spacer(),
                 _TitleBarBtn(
                   icon: Icons.remove_rounded,
-                  onTap: windowManager.minimize,
+                  onTap: LinuxWindowService.minimize,
                   onBar: onBar,
                 ),
                 _TitleBarBtn(
                   icon: isMaximized
                       ? Icons.fullscreen_exit_rounded
                       : Icons.fullscreen_rounded,
-                  onTap: () async {
-                    if (await windowManager.isMaximized()) {
-                      windowManager.unmaximize();
-                    } else {
-                      windowManager.maximize();
-                    }
-                  },
+                  onTap: LinuxWindowService.toggleMaximize,
                   onBar: onBar,
                 ),
                 _TitleBarBtn(
                   icon: Icons.close_rounded,
-                  onTap: windowManager.close,
+                  onTap: LinuxWindowService.requestClose,
                   isClose: true,
                   onBar: onBar,
                 ),

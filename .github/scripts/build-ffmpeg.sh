@@ -7,13 +7,10 @@ host="${2:-linux}"
 version="7.1.1"
 sha256="733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1"
 
-case "${host}" in
-  linux | windows) ;;
-  *)
-    echo "host must be linux or windows" >&2
-    exit 1
-    ;;
-esac
+if [ "${host}" != "linux" ]; then
+  echo "only Linux FFmpeg builds are supported" >&2
+  exit 1
+fi
 
 mkdir -p "$(dirname "${out}")"
 out="$(cd "$(dirname "${out}")" && pwd)/$(basename "${out}")"
@@ -64,25 +61,12 @@ config=(
   --extra-cflags=-Os
 )
 
-if [ "${host}" = "windows" ]; then
-  config+=(
-    --arch=x86_64
-    --target-os=mingw32
-    --cross-prefix=x86_64-w64-mingw32-
-    --extra-ldflags=-static
-  )
-fi
-
 ./configure "${config[@]}"
 make -j"$(nproc)"
 mkdir -p "$(dirname "${out}")"
-if [ "${host}" = "windows" ]; then
-  cp ffmpeg.exe "${out}"
-else
-  cp ffmpeg "${out}"
-  chmod 755 "${out}"
-  if command -v strip >/dev/null 2>&1; then
-    strip "${out}" || true
-  fi
+cp ffmpeg "${out}"
+chmod 755 "${out}"
+if command -v strip >/dev/null 2>&1; then
+  strip "${out}" || true
 fi
 echo "Built ${out} ($(du -h "${out}" | cut -f1))"

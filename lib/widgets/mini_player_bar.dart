@@ -98,7 +98,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
     }
 
     final isDesktop =
-        Platform.isWindows || Platform.isLinux;
+        Platform.isLinux;
     final bar = isDesktop
         ? _DesktopBar(artBytes: _artBytes, player: player, onTap: widget.onTap)
         : _MobileBar(artBytes: _artBytes, player: player, onTap: widget.onTap);

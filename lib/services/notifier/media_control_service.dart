@@ -1,21 +1,11 @@
-import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/util/mpris_loop.dart';
 
-// Platform imports
-import 'media_control_linux.dart'
-    if (dart.library.js_util) 'media_control_stub.dart'
-    as linux;
-import 'media_control_windows.dart'
-    if (dart.library.js_util) 'media_control_stub.dart'
-    as windows;
-import 'media_control_mobile.dart'
-    if (dart.library.js_util) 'media_control_stub.dart'
-    as mobile;
+import 'media_control_linux.dart';
 
-// OS now-playing / media keys
 class MediaControlService {
   MediaControlService._();
 
@@ -26,11 +16,6 @@ class MediaControlService {
   static PlayerState? _pending;
   static bool _publishing = false;
 
-  static bool get _isSupported =>
-      Platform.isLinux ||
-      Platform.isWindows ||
-      Platform.isAndroid;
-
   static Future<void> init({
     required void Function() onPlay,
     required void Function() onPause,
@@ -40,49 +25,25 @@ class MediaControlService {
     void Function(LoopMode)? onLoopModeChanged,
     void Function(bool)? onShuffleChanged,
   }) async {
-    if (_initialized || !_isSupported) return;
-
-    if (Platform.isLinux) {
-      await linux.MediaControlPlatform.init(
-        onPlay: onPlay,
-        onPause: onPause,
-        onNext: onNext,
-        onPrevious: onPrevious,
-        onSeek: onSeek,
-        onLoopStatus: onLoopModeChanged == null
-            ? null
-            : (status) =>
-                  onLoopModeChanged(loopModeFromMpris(status, _loopMode)),
-        onShuffle: onShuffleChanged,
-      );
-    } else if (Platform.isWindows) {
-      await windows.MediaControlPlatform.init(
-        onPlay: onPlay,
-        onPause: onPause,
-        onNext: onNext,
-        onPrevious: onPrevious,
-        onSeek: onSeek,
-      );
-    } else if (Platform.isAndroid) {
-      await mobile.MediaControlPlatform.init(
-        onPlay: onPlay,
-        onPause: onPause,
-        onNext: onNext,
-        onPrevious: onPrevious,
-        onSeek: onSeek,
-      );
-    }
+    if (_initialized) return;
+    await MediaControlPlatform.init(
+      onPlay: onPlay,
+      onPause: onPause,
+      onNext: onNext,
+      onPrevious: onPrevious,
+      onSeek: onSeek,
+      onLoopStatus: onLoopModeChanged == null
+          ? null
+          : (status) => onLoopModeChanged(loopModeFromMpris(status, _loopMode)),
+      onShuffle: onShuffleChanged,
+    );
     _initialized = true;
-    if (_pending != null) {
-      await update(_pending!);
-    }
+    if (_pending != null) await update(_pending!);
   }
 
   static Future<void> update(PlayerState state) async {
     _pending = state;
-    if (!_initialized) return;
-    _pending = state;
-    if (_publishing) return;
+    if (!_initialized || _publishing) return;
     _publishing = true;
     try {
       while (_pending != null) {
@@ -92,22 +53,20 @@ class MediaControlService {
       }
     } finally {
       _publishing = false;
-      if (_pending != null) {
-        await update(_pending!);
-      }
+      if (_pending != null) await update(_pending!);
     }
   }
 
   static Future<void> _publish(PlayerState state) async {
     final track = state.currentTrack;
     if (track == null) {
-      _clear();
+      MediaControlPlatform.clear();
+      _lastArtPath = null;
+      _lastArtBytes = null;
       return;
     }
 
-    final isPlaying = state.status == PlayerStatus.playing;
     _loopMode = state.loopMode;
-
     Uint8List? art;
     if (track.path != _lastArtPath) {
       final pathSnapshot = track.path;
@@ -122,63 +81,26 @@ class MediaControlService {
     }
     art = _lastArtBytes;
 
-    if (Platform.isLinux) {
-      await linux.MediaControlPlatform.update(
-        title: track.displayTitle,
-        artist: track.displayArtist,
-        album: track.album ?? '',
-        isPlaying: isPlaying,
-        position: state.position,
-        duration: track.duration,
-        artBytes: art,
-        loopStatus: mprisLoopStatus(state.loopMode),
-        shuffle: state.shuffle,
-      );
-    } else if (Platform.isWindows) {
-      await windows.MediaControlPlatform.update(
-        title: track.displayTitle,
-        artist: track.displayArtist,
-        album: track.album ?? '',
-        isPlaying: isPlaying,
-        position: state.position,
-        duration: track.duration,
-        artBytes: art,
-      );
-    } else if (Platform.isAndroid) {
-      await mobile.MediaControlPlatform.update(
-        title: track.displayTitle,
-        artist: track.displayArtist,
-        album: track.album ?? '',
-        isPlaying: isPlaying,
-        position: state.position,
-        duration: track.duration,
-        artBytes: art,
-      );
-    }
-  }
-
-  static void _clear() {
-    if (Platform.isLinux) {
-      linux.MediaControlPlatform.clear();
-    } else if (Platform.isWindows) {
-      windows.MediaControlPlatform.clear();
-    } else if (Platform.isAndroid) {
-      mobile.MediaControlPlatform.clear();
-    }
-    _lastArtPath = null;
-    _lastArtBytes = null;
+    await MediaControlPlatform.update(
+      title: track.displayTitle,
+      artist: track.displayArtist,
+      album: track.album ?? '',
+      isPlaying: state.status == PlayerStatus.playing,
+      position: state.position,
+      duration: track.duration,
+      artBytes: art,
+      loopStatus: mprisLoopStatus(state.loopMode),
+      shuffle: state.shuffle,
+    );
   }
 
   static void dispose() {
-    if (Platform.isLinux) {
-      linux.MediaControlPlatform.dispose();
-    } else if (Platform.isWindows) {
-      windows.MediaControlPlatform.dispose();
-    } else if (Platform.isAndroid) {
-      mobile.MediaControlPlatform.dispose();
-    }
     _initialized = false;
     _pending = null;
     _publishing = false;
+    _lastArtPath = null;
+    _lastArtBytes = null;
+    _loopMode = LoopMode.off;
+    MediaControlPlatform.dispose();
   }
 }

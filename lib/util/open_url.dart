@@ -1,6 +1,5 @@
-import 'package:url_launcher/url_launcher.dart';
+import 'dart:io';
 
 Future<void> openExternalUrl(String url) async {
-  final uri = Uri.parse(url);
-  await launchUrl(uri, mode: LaunchMode.externalApplication);
+  await Process.start('xdg-open', [url], mode: ProcessStartMode.detached);
 }

@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 import 'package:aqloss/models/playlist.dart';
 import 'package:aqloss/models/track.dart';
 
@@ -13,7 +13,7 @@ class PlaylistNotifier extends StateNotifier<List<Playlist>> {
 
   // Persistence
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AqlossPreferences.getInstance();
     final raw = prefs.getStringList(_kPlaylistsKey) ?? [];
     final playlists = raw
         .map((s) {
@@ -29,7 +29,7 @@ class PlaylistNotifier extends StateNotifier<List<Playlist>> {
   }
 
   Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AqlossPreferences.getInstance();
     await prefs.setStringList(
       _kPlaylistsKey,
       state.map((p) => jsonEncode(p.toJson())).toList(),

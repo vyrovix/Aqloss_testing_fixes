@@ -12,16 +12,11 @@ SHIELD="https://img.shields.io/github/downloads/${REPO}/${TAG}"
 DL="https://github.com/${REPO}/releases/download/${TAG}"
 
 files=(
-  "${DIST}/Aqloss-windows-installer.exe"
-  "${DIST}/Aqloss-windows-portable.zip"
   "${DIST}/Aqloss-linux-installer.deb"
   "${DIST}/Aqloss-linux-installer.rpm"
   "${DIST}/Aqloss-x86_64.AppImage"
   "${DIST}/Aqloss-x86_64.AppImage.zsync"
   "${DIST}/Aqloss-linux-portable.tar.gz"
-  "${DIST}/Aqloss-android-arm64.apk"
-  "${DIST}/Aqloss-android-arm32.apk"
-  "${DIST}/Aqloss-android-x86_64.apk"
 )
 
 for f in "${files[@]}"; do
@@ -43,24 +38,15 @@ Rolling builds from main. This tag is overwritten when main moves. Not a version
 
 Current binaries: app version **${APP_VERSION}**, commit \`${SHORT}\` (${DATE_UTC} UTC).
 
-Stable Windows / Linux / Android releases stay on [latest](https://github.com/${REPO}/releases/latest).
+Stable Linux releases stay on [latest](https://github.com/${REPO}/releases/latest).
 
 ## Downloads
-
-### Windows
-$(badge Aqloss-windows-installer.exe Windows-Installer Installer windows blue)
-$(badge Aqloss-windows-portable.zip Windows-Portable Portable windows blue)
 
 ### Linux
 $(badge Aqloss-linux-installer.deb Linux-Debian .deb linux e07334)
 $(badge Aqloss-linux-installer.rpm Linux-RPM .rpm linux e07334)
 $(badge Aqloss-x86_64.AppImage Linux-AppImage AppImage linux e07334)
 $(badge Aqloss-linux-portable.tar.gz Linux-Portable Portable linux e07334)
-
-### Android
-$(badge Aqloss-android-arm64.apk Android-ARM64 ARM64 android 3ddc84)
-$(badge Aqloss-android-arm32.apk Android-ARM32 ARM32 android 3ddc84)
-$(badge Aqloss-android-x86_64.apk Android-x86_64 x86_64 android 3ddc84)
 
 EOF
 )"

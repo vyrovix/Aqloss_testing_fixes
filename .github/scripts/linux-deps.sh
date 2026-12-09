@@ -2,19 +2,16 @@
 set -euo pipefail
 
 profile="${1:-desktop}"
-
 sudo apt-get update -y
 
 case "${profile}" in
   audio)
-    sudo apt-get install -y libasound2-dev libpipewire-0.3-dev libpulse-dev pkg-config
+    sudo apt-get install -y gcc make libc6-dev libclang-dev libasound2-dev libpipewire-0.3-dev libpulse-dev libopus-dev pkg-config
     ;;
   desktop)
     sudo apt-get install -y \
-      clang cmake ninja-build pkg-config \
-      libgtk-3-dev liblzma-dev libstdc++-12-dev \
-      libayatana-appindicator3-dev \
-      libasound2-dev libpipewire-0.3-dev libpulse-dev \
+      gcc make libc6-dev libclang-dev pkg-config libgtk-3-dev liblzma-dev \
+      libasound2-dev libpipewire-0.3-dev libpulse-dev libopus-dev \
       dpkg-dev fakeroot wget file
     ;;
   *)

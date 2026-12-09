@@ -3,9 +3,7 @@ import 'dart:io';
 
 import 'package:aqloss/l10n/l10n.dart';
 import 'package:aqloss/models/playlist.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:aqloss/services/linux_file_picker.dart';
 
 const _kFormatKey = 'aqloss-playlist';
 const _kFormatVer = 1;
@@ -49,27 +47,12 @@ class PlaylistIOService {
           .trim();
       final fileName = '$safeName.$_kExtension';
 
-      if (Platform.isWindows || Platform.isLinux) {
-        final uri = await FilePicker.saveFile(
-          bytes: utf8.encode(json),
-          dialogTitle: tr('playlists.export'),
-          fileName: fileName,
-          type: FileType.custom,
-          allowedExtensions: [_kExtension],
-        );
-        if (uri == null) {
-          return const PlaylistExportResult.fail(null);
-        }
-        final savePath = uri.scheme == 'file'
-            ? uri.toFilePath()
-            : uri.toString();
-        return PlaylistExportResult.ok(savePath);
-      }
-
-      final dir =
-          await getExternalStorageDirectory() ??
-          await getApplicationDocumentsDirectory();
-      final savePath = p.join(dir.path, fileName);
+      final savePath = await LinuxFilePicker.saveFile(
+        title: tr('playlists.export'),
+        fileName: fileName,
+        extensions: [_kExtension],
+      );
+      if (savePath == null) return const PlaylistExportResult.fail(null);
       await File(savePath).writeAsString(json, flush: true);
       return PlaylistExportResult.ok(savePath);
     } catch (e) {
@@ -80,17 +63,12 @@ class PlaylistIOService {
   // Import
   static Future<PlaylistImportResult> import() async {
     try {
-      final file = await FilePicker.pickFile(
-        dialogTitle: 'Import playlist',
-        type: FileType.custom,
-        allowedExtensions: [_kExtension],
+      final path = await LinuxFilePicker.pickFile(
+        title: 'Import playlist',
+        extensions: [_kExtension],
       );
-
-      if (file == null) {
-        return const PlaylistImportResult.fail(null);
-      }
-
-      final bytes = await file.readAsBytes();
+      if (path == null) return const PlaylistImportResult.fail(null);
+      final bytes = await File(path).readAsBytes();
       final String raw = utf8.decode(bytes);
 
       final Map<String, dynamic> envelope;

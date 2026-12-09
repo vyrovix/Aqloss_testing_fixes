@@ -3,13 +3,12 @@ import 'dart:io';
 import 'package:aqloss/plugins/plugin_api.dart';
 import 'package:aqloss/plugins/plugin_registry.dart';
 import 'package:aqloss/services/file_open_service.dart';
-import 'package:aqloss/services/tray_service.dart';
-import 'package:aqloss/theme/dynamic_scheme.dart';
+import 'package:aqloss/services/audio_service.dart';
+import 'package:aqloss/services/linux_window_service.dart';
 import 'package:aqloss/theme/material3_theme.dart';
 import 'package:aqloss/theme/standalone_theme.dart';
 import 'package:aqloss/theme/ui_framework.dart';
 import 'package:aqloss/util/reduce_motion.dart';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:aqloss/l10n/l10n.dart';
 import 'package:flutter/material.dart' hide ThemeMode;
 import 'package:flutter/material.dart' as theme;
@@ -21,12 +20,9 @@ import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/providers/window_chrome_provider.dart';
 import 'package:aqloss/widgets/settings_watcher.dart';
 import 'package:aqloss/widgets/mini_player_window.dart';
-import 'package:window_manager/window_manager.dart';
 import 'screens/home_screen.dart';
 
 bool get _isLinux => Platform.isLinux;
-bool get _isDesktop =>
-    Platform.isWindows || Platform.isLinux;
 
 class AqlossApp extends ConsumerStatefulWidget {
   const AqlossApp({super.key});
@@ -36,30 +32,40 @@ class AqlossApp extends ConsumerStatefulWidget {
 }
 
 class _AqlossAppState extends ConsumerState<AqlossApp>
-    with WindowListener, WidgetsBindingObserver {
+    with WidgetsBindingObserver {
   bool _isMaximize = false;
+  bool _closing = false;
+
+  void _onMaximizedChanged() {
+    if (!mounted) return;
+    setState(() => _isMaximize = LinuxWindowService.maximized.value);
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (_isDesktop) {
-      windowManager.addListener(this);
-    }
+    LinuxWindowService.onCloseRequested = _handleWindowClose;
+    LinuxWindowService.onFocus = () {
+      PluginRegistry.instance.dispatchAppForeground(const AppForegroundEvent());
+    };
+    LinuxWindowService.maximized.addListener(_onMaximizedChanged);
+    _isMaximize = LinuxWindowService.maximized.value;
     if (_isLinux) {
       bindWindowChromeChannel((flush) {
         if (!mounted) return;
         if (ref.read(windowFlushProvider) == flush) return;
         ref.read(windowFlushProvider.notifier).state = flush;
       });
-      _checkMaximize();
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (_isDesktop) windowManager.removeListener(this);
+    LinuxWindowService.maximized.removeListener(_onMaximizedChanged);
+    LinuxWindowService.onCloseRequested = null;
+    LinuxWindowService.onFocus = null;
     super.dispose();
   }
 
@@ -79,49 +85,12 @@ class _AqlossAppState extends ConsumerState<AqlossApp>
     }
   }
 
-  @override
-  void onWindowClose() {
-    unawaited(_handleWindowClose());
-  }
-
   Future<void> _handleWindowClose() async {
-    ref.read(playerProvider.notifier).persistPlayback();
-    if (!_isDesktop) return;
-    if (TrayService.instance.isQuitting) return;
-    if (ref.read(settingsProvider).closeToTray) {
-      await TrayService.instance.hideToTray();
-      return;
-    }
-    await TrayService.instance.quitApp();
-  }
-
-  Future<void> _checkMaximize() async {
-    if (!_isLinux) return;
-    try {
-      final fs = await windowManager.isMaximized();
-      if (mounted) setState(() => _isMaximize = fs);
-    } catch (_) {}
-  }
-
-  @override
-  void onWindowMaximize() {
-    setState(() => _isMaximize = true);
-    ref.read(windowFlushProvider.notifier).state = true;
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    setState(() => _isMaximize = false);
-  }
-
-  @override
-  void onWindowEnterFullScreen() {
-    ref.read(windowFlushProvider.notifier).state = true;
-  }
-
-  @override
-  void onWindowFocus() {
-    PluginRegistry.instance.dispatchAppForeground(const AppForegroundEvent());
+    if (_closing) return;
+    _closing = true;
+    await ref.read(playerProvider.notifier).persistPlayback();
+    await AudioService.shutdown();
+    await LinuxWindowService.allowClose();
   }
 
   @override
@@ -150,31 +119,12 @@ class _AqlossAppState extends ConsumerState<AqlossApp>
       accent = ref.watch(accentColorProvider);
     }
 
-    final useM3 = settings.uiFramework == UiFramework.material3;
-    final useDynamic = useM3 && settings.materialYou;
-
-    final app = _AqlossMaterialApp(
+    return _AqlossMaterialApp(
       settings: settings,
       accent: accent,
       navKey: navKey,
       isWindowedLinux: isWindowedLinux,
       language: language,
-    );
-
-    if (!useDynamic) return app;
-
-    return DynamicColorBuilder(
-      builder: (lightDynamic, darkDynamic) {
-        return _AqlossMaterialApp(
-          settings: settings,
-          accent: accent,
-          navKey: navKey,
-          isWindowedLinux: isWindowedLinux,
-          language: language,
-          lightDynamic: toFlutterColorScheme(lightDynamic),
-          darkDynamic: toFlutterColorScheme(darkDynamic),
-        );
-      },
     );
   }
 }
@@ -185,8 +135,6 @@ class _AqlossMaterialApp extends StatelessWidget {
   final GlobalKey<NavigatorState> navKey;
   final bool isWindowedLinux;
   final String language;
-  final ColorScheme? lightDynamic;
-  final ColorScheme? darkDynamic;
 
   const _AqlossMaterialApp({
     required this.settings,
@@ -194,8 +142,6 @@ class _AqlossMaterialApp extends StatelessWidget {
     required this.navKey,
     required this.isWindowedLinux,
     required this.language,
-    this.lightDynamic,
-    this.darkDynamic,
   });
 
   @override
@@ -207,14 +153,12 @@ class _AqlossMaterialApp extends StatelessWidget {
     };
 
     final useM3 = settings.uiFramework == UiFramework.material3;
-    final isDesktop =
-        Platform.isWindows || Platform.isLinux;
-    final compactDesktop = useM3 && isDesktop;
+    final compactDesktop = useM3;
 
     final lightTheme = useM3
         ? buildMaterial3Theme(
             brightness: Brightness.light,
-            dynamicScheme: settings.materialYou ? lightDynamic : null,
+            dynamicScheme: null,
             accent: accent,
             compactDesktop: compactDesktop,
           )
@@ -223,7 +167,7 @@ class _AqlossMaterialApp extends StatelessWidget {
     final darkTheme = useM3
         ? buildMaterial3Theme(
             brightness: Brightness.dark,
-            dynamicScheme: settings.materialYou ? darkDynamic : null,
+            dynamicScheme: null,
             accent: accent,
             compactDesktop: compactDesktop,
           )

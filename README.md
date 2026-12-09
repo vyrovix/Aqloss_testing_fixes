@@ -8,10 +8,9 @@ Here i test dumb changes, some/most with AI. Don't use this repo. It's designed 
 [![Release](https://img.shields.io/github/v/release/nokarin-dev/aqloss?style=for-the-badge&color=4F8EF7)](https://github.com/nokarin-dev/aqloss/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-02569B?style=for-the-badge)](#download)
+[![Platform](https://img.shields.io/badge/platform-Linux-02569B?style=for-the-badge)](#download)
 
 [![Total Downloads](https://img.shields.io/github/downloads/nokarin-dev/aqloss/total?style=for-the-badge&logoColor=%3D&color=3471eb)](https://github.com/nokarin-dev/aqloss/releases)
-[![Flathub Downloads](https://img.shields.io/flathub/downloads/xyz.nokarin.aqloss?style=for-the-badge&label=flathub%40installs&color=0451b8)](https://flathub.org/apps/xyz.nokarin.aqloss)
 [![Latest Downloads](https://img.shields.io/github/downloads/nokarin-dev/aqloss/latest/total?style=for-the-badge&color=3d47d4)](https://github.com/nokarin-dev/aqloss/releases/latest)
 [![Nightly Downloads](https://img.shields.io/github/downloads/nokarin-dev/aqloss/nightly/total?style=for-the-badge&color=3d47d4)](https://github.com/nokarin-dev/aqloss/releases/nightly)
 
@@ -23,9 +22,9 @@ Here i test dumb changes, some/most with AI. Don't use this repo. It's designed 
 ---
 
 > [!NOTE]
-> Windows, Linux, and Android are the supported platforms.
+> Linux is the currently supported platform. The Dart UI and Rust audio core remain separated from the Linux host so other desktop and mobile hosts can be restored later.
 
-On Windows, **WASAPI Exclusive** can send the stream straight to the device (no OS mixer). Linux can do the same on ALSA hardware (`hw:`). Volume, EQ, ReplayGain, and the rest of the DSP stay off in that mode - that's the point. Shared mode goes through the mixer. Bit-perfect still needs a DAC/driver that won't resample behind your back.
+Linux can use **ALSA Exclusive** mode to send the stream straight to the device (no OS mixer). Volume, EQ, ReplayGain, and the rest of the DSP stay off in that mode - that's the point. Shared mode goes through the mixer. Bit-perfect still needs a DAC/driver that won't resample behind your back.
 
 ---
 
@@ -46,7 +45,7 @@ On Windows, **WASAPI Exclusive** can send the stream straight to the device (no 
 
 ## Formats
 
-DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm not adding a second path for it. AC-3 and E-AC-3 are the exception: Linux and Windows packages include a small ffmpeg, and Flathub builds the same one into the app. A local build uses ffmpeg from PATH. Output is downmixed to stereo. Android does not ship it.
+DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm not adding a second path for it. AC-3 and E-AC-3 are the exception: Linux packages include a small ffmpeg. A local build uses ffmpeg from PATH. Output is downmixed to stereo.
 
 | Format | Extensions | Notes |
 | --- | --- | --- |
@@ -55,7 +54,7 @@ DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm no
 | ALAC | `.m4a` | lossless |
 | MP3 | `.mp3` | |
 | AAC | `.aac` `.m4a` | |
-| AC-3 / E-AC-3 | `.m4a` | bundled ffmpeg on desktop, downmixed to stereo |
+| AC-3 / E-AC-3 | `.m4a` | bundled ffmpeg, downmixed to stereo |
 | Vorbis | `.ogg` | |
 | Opus | `.opus` | libopus via Symphonia adapter |
 | WavPack | `.wv` | lossless |
@@ -64,20 +63,21 @@ DSD (`.dsf` / `.dff`) is not supported. Symphonia has no DSD decoder, and I'm no
 
 ## Download
 
-GitHub [releases](https://github.com/nokarin-dev/aqloss/releases/latest) (Windows installer/portable, Linux `.deb` / `.rpm` / AppImage / tarball, Android APKs). Linux is also on [Flathub](https://flathub.org/apps/xyz.nokarin.aqloss).
+GitHub [releases](https://github.com/nokarin-dev/aqloss/releases/latest) (Linux `.deb` / `.rpm` / AppImage / tarball). The existing Flathub listing is not currently built by this fork while its manifest is migrated to the Rust Linux host.
 
-A rolling [nightly](https://github.com/nokarin-dev/aqloss/releases/tag/nightly) from main has the same platform packages.
+The standalone portable archive also requires the system GTK, audio backend, and Opus runtime libraries.
 
-No AUR package yet. They closed new account registration, so I can't upload `aqloss-bin` until that opens again. Use GitHub or Flathub until then.
+A rolling [nightly](https://github.com/nokarin-dev/aqloss/releases/tag/nightly) from main has the same Linux packages.
 
-The Windows installer is not code-signed. SmartScreen will complain; More info → Run anyway.
+No AUR package yet. They closed new account registration, so I can't upload `aqloss-bin` until that opens again. Use GitHub releases until then.
+
 
 
 ---
 
 ## Build
 
-You need Flutter (stable) and Rust (stable). For codegen changes, also `cargo install flutter_rust_bridge_codegen`.
+You need Flutter (stable) and Rust (stable). The Linux GTK host and build orchestration are implemented in Rust; Flutter remains the Dart UI/runtime. For codegen changes, also `cargo install flutter_rust_bridge_codegen`.
 
 ```bash
 flutter pub get
@@ -85,22 +85,19 @@ flutter_rust_bridge_codegen generate # only if you touch the Rust API
 ```
 
 ```bash
-flutter run -d windows
+sudo apt install gcc make libc6-dev libclang-dev pkg-config libgtk-3-dev liblzma-dev \
+  libasound2-dev libpipewire-0.3-dev libpulse-dev libopus-dev
+cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- run
 ```
 
-```bash
-sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-  libasound2-dev libpipewire-0.3-dev libpulse-dev libayatana-appindicator3-dev
-flutter run -d linux
-```
-
-On Gentoo, install the corresponding native audio libraries before building. To use
-PipeWire as the sound server, enable its `sound-server` USE flag first:
+On Gentoo, install GTK 3, the corresponding native audio libraries, `media-libs/opus`,
+GCC, Make, and LLVM/Clang's `libclang` development files (used by Rust PipeWire
+bindings). To use PipeWire as the sound server, enable its `sound-server` USE flag first:
 
 ```bash
 sudo mkdir -p /etc/portage/package.use
 echo 'media-video/pipewire sound-server' | sudo tee /etc/portage/package.use/aqloss
-sudo emerge --ask media-video/pipewire media-video/wireplumber media-libs/libpulse
+sudo emerge --ask media-video/pipewire media-video/wireplumber media-libs/libpulse media-libs/opus
 ```
 
 WirePlumber manages the PipeWire audio graph. Aqloss uses CPAL's native PipeWire
@@ -108,9 +105,6 @@ backend when PipeWire has a usable default output, then PulseAudio, then ALSA. I
 using PulseAudio instead, its server (`media-sound/pulseaudio-daemon`) must be running;
 `media-libs/libpulse` is only the client library.
 
-```bash
-flutter run -d android
-```
 
 ---
 

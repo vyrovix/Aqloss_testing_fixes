@@ -4,7 +4,7 @@ import 'package:aqloss/util/notices.dart';
 import 'package:aqloss/widgets/nightly_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 void main() {
   test('local and release builds are not nightly', () {
@@ -26,7 +26,7 @@ void main() {
   });
 
   testWidgets('release builds do not open the warning', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    AqlossPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -45,7 +45,7 @@ void main() {
   testWidgets('nightly warning shows once then stays dismissed', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    AqlossPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(

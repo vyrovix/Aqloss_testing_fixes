@@ -7,7 +7,7 @@ BUNDLE="${BUNDLE:-build/linux/x64/release/bundle}"
 PKG="aqloss_${VERSION}_amd64"
 
 if [ ! -d "${BUNDLE}" ]; then
-  echo "Flutter Linux bundle not found: ${BUNDLE}" >&2
+  echo "Linux application bundle not found: ${BUNDLE}" >&2
   exit 1
 fi
 
@@ -42,7 +42,7 @@ Version: ${VERSION}
 Architecture: amd64
 Maintainer: nokarin <contact@nokarin.my.id>
 Description: High-quality local music player powered by a Rust audio engine.
-Depends: libgtk-3-0, libblkid1, liblzma5, libasound2, (libpipewire-0.3-0t64 | libpipewire-0.3-0), libpulse0, libayatana-appindicator3-1
+Depends: libgtk-3-0, libblkid1, liblzma5, libasound2, (libpipewire-0.3-0t64 | libpipewire-0.3-0), libpulse0, libopus0, libstdc++6
 Section: sound
 Priority: optional
 Homepage: https://github.com/nokarin-dev/aqloss

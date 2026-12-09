@@ -671,7 +671,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
     final playlists = ref.watch(playlistProvider);
     final playlistNotifier = ref.read(playlistProvider.notifier);
     final isDesktop =
-        Platform.isWindows || Platform.isLinux;
+        Platform.isLinux;
 
     if (widget.viewMode == LibraryViewMode.grid) {
       return GridView.builder(

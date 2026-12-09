@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/linux_paths.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 import 'package:aqloss/models/audio_format.dart';
 import 'package:aqloss/models/track.dart';
@@ -180,7 +180,7 @@ const _kMtimeFile = 'aqloss_library_mtimes.json';
 const _kMetaConcurrency = 8;
 
 Future<File> _appFile(String name) async {
-  final dir = await getApplicationSupportDirectory();
+  final dir = await AqlossPaths.applicationSupportDirectory();
   return File('${dir.path}/$name');
 }
 
@@ -247,7 +247,7 @@ class LibraryNotifier extends StateNotifier<LibraryState> {
   }
 
   Future<void> _init() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AqlossPreferences.getInstance();
     final raw = prefs.getStringList(_kFoldersKey) ?? [];
     final saved = raw;
     if (saved.isEmpty) {
@@ -308,7 +308,7 @@ class LibraryNotifier extends StateNotifier<LibraryState> {
   }
 
   Future<void> _saveFolders(List<String> folders) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AqlossPreferences.getInstance();
     await prefs.setStringList(_kFoldersKey, folders);
   }
 

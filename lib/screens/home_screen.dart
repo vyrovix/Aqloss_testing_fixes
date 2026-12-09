@@ -3,8 +3,8 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:aqloss/services/preferences_store.dart';
+import 'package:aqloss/services/linux_window_service.dart';
 import 'package:aqloss/l10n/l10n.dart';
 import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/providers/playlist_provider.dart';
@@ -40,18 +40,20 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> with WindowListener {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _route = 0;
   bool _isMaximized = false;
   bool _sidebarCollapsed = false;
 
-  bool get _isDesktop =>
-      Platform.isWindows || Platform.isLinux;
+  bool get _isDesktop => Platform.isLinux;
 
   @override
   void initState() {
     super.initState();
-    if (_isDesktop) windowManager.addListener(this);
+    if (_isDesktop) {
+      LinuxWindowService.maximized.addListener(_onWindowStateChanged);
+      _isMaximized = LinuxWindowService.maximized.value;
+    }
     _loadSidebarPref();
     HardwareKeyboard.instance.addHandler(_globalKeyHandler);
   }
@@ -59,17 +61,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WindowListener {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_globalKeyHandler);
-    if (_isDesktop) windowManager.removeListener(this);
+    if (_isDesktop) {
+      LinuxWindowService.maximized.removeListener(_onWindowStateChanged);
+    }
     super.dispose();
   }
 
-  @override
-  void onWindowMaximize() => setState(() => _isMaximized = true);
-  @override
-  void onWindowUnmaximize() => setState(() => _isMaximized = false);
+  void _onWindowStateChanged() {
+    if (mounted) setState(() => _isMaximized = LinuxWindowService.maximized.value);
+  }
 
   Future<void> _loadSidebarPref() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AqlossPreferences.getInstance();
     if (mounted) {
       setState(
         () => _sidebarCollapsed = prefs.getBool(_kSidebarCollapsed) ?? false,
@@ -80,7 +83,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WindowListener {
   Future<void> _toggleSidebar() async {
     final next = !_sidebarCollapsed;
     setState(() => _sidebarCollapsed = next);
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AqlossPreferences.getInstance();
     prefs.setBool(_kSidebarCollapsed, next);
   }
 

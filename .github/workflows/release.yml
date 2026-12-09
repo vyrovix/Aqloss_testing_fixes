@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - "v*"
-      - "!v*-apple-beta*"
   workflow_dispatch:
 
 concurrency:
@@ -17,8 +16,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate tag & version
-    if: ${{ !contains(github.ref_name, '-apple-beta') }}
+    name: Validate tag and version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,31 +24,26 @@ jobs:
         run: bash .github/scripts/assert-release-version.sh
 
   bundle-ffmpeg:
-    name: Bundle ffmpeg
+    name: Bundle Linux ffmpeg
     needs: [validate]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install toolchain
+      - name: Install FFmpeg build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential curl xz-utils pkg-config gcc-mingw-w64-x86-64
-
-      - name: Build Linux and Windows ffmpeg
-        run: |
-          bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg linux
-          bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg.exe windows
-
+          sudo apt-get install -y gcc make libc6-dev curl xz-utils
+      - name: Build FFmpeg
+        run: bash .github/scripts/build-ffmpeg.sh ffmpeg-bins/ffmpeg linux
       - uses: actions/upload-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           retention-days: 1
           if-no-files-found: error
-          path: ffmpeg-bins/
+          path: ffmpeg-bins/ffmpeg
 
   build-linux:
-    name: Linux
+    name: Linux packages
     needs: [validate, bundle-ffmpeg]
     runs-on: ubuntu-22.04
     steps:
@@ -60,14 +53,16 @@ jobs:
       - uses: ./.github/actions/setup-aqloss
         with:
           install-linux-deps: "true"
-      - run: flutter build linux --release
+      - name: Build Rust-hosted Linux application
+        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
       - uses: actions/download-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           path: ffmpeg-bins
       - name: Stage bundled ffmpeg
         run: bash .github/scripts/stage-ffmpeg.sh ffmpeg-bins/ffmpeg build/linux/x64/release/bundle
-      - run: |
+      - name: Package Linux distributions
+        run: |
           bash .github/scripts/package-deb.sh "${{ steps.version.outputs.version }}"
           bash .github/scripts/package-appimage.sh
           bash .github/scripts/package-portable.sh
@@ -82,7 +77,7 @@ jobs:
             Aqloss-linux-portable.tar.gz
 
   build-linux-rpm:
-    name: Linux (RPM)
+    name: Linux RPM package
     needs: [validate, bundle-ffmpeg]
     runs-on: ubuntu-latest
     container:
@@ -100,195 +95,80 @@ jobs:
       - name: Install build dependencies
         run: bash .github/scripts/fedora-rpm-deps.sh
       - uses: ./.github/actions/setup-aqloss
-        with:
-          install-linux-deps: "false"
-      - run: flutter build linux --release
+      - name: Build Rust-hosted Linux application
+        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
       - uses: actions/download-artifact@v4
         with:
-          name: ffmpeg-bins
+          name: ffmpeg-linux
           path: ffmpeg-bins
       - name: Stage bundled ffmpeg
         run: bash .github/scripts/stage-ffmpeg.sh ffmpeg-bins/ffmpeg build/linux/x64/release/bundle
-      - run: bash .github/scripts/package-rpm.sh "${{ steps.version.outputs.version }}"
+      - name: Package RPM
+        run: bash .github/scripts/package-rpm.sh "${{ steps.version.outputs.version }}"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-rpm
           if-no-files-found: error
           path: Aqloss-linux-installer.rpm
 
-  build-windows:
-    name: Windows
-    needs: [validate, bundle-ffmpeg]
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/read-version
-        id: version
-      - uses: ./.github/actions/setup-aqloss
-      - run: flutter build windows --release
-      - uses: actions/download-artifact@v4
-        with:
-          name: ffmpeg-bins
-          path: ffmpeg-bins
-      - name: Stage bundled ffmpeg
-        shell: pwsh
-        run: Copy-Item -Force ffmpeg-bins\ffmpeg.exe build\windows\x64\runner\Release\ffmpeg.exe
-      - shell: pwsh
-        run: |
-          .\.github\scripts\package-windows.ps1 -Version "${{ steps.version.outputs.version }}"
-          .\.github\scripts\verify-windows-installer.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          if-no-files-found: error
-          path: |
-            Aqloss-windows-installer.exe
-            Aqloss-windows-portable.zip
-
-  build-android:
-    name: Android
-    needs: [validate]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: ./.github/actions/read-version
-        id: version
-      - uses: ./.github/actions/setup-aqloss
-        with:
-          rust-targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-      - name: Build APKs (debug certificate, not Play Store-signed)
-        run: flutter build apk --release --split-per-abi
-      - run: |
-          set -euo pipefail
-          for src_dst in \
-            "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk:Aqloss-android-arm64.apk" \
-            "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk:Aqloss-android-arm32.apk" \
-            "build/app/outputs/flutter-apk/app-x86_64-release.apk:Aqloss-android-x86_64.apk"
-          do
-            src="${src_dst%%:*}"
-            dst="${src_dst##*:}"
-            [ -f "$src" ] || { echo "Missing APK: $src"; ls -la build/app/outputs/flutter-apk || true; exit 1; }
-            cp "$src" "$dst"
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android
-          if-no-files-found: error
-          path: |
-            Aqloss-android-arm64.apk
-            Aqloss-android-arm32.apk
-            Aqloss-android-x86_64.apk
-
   release:
     name: Publish GitHub Release
-    needs:
-      - validate
-      - build-linux
-      - build-linux-rpm
-      - build-windows
-      - build-android
+    needs: [validate, build-linux, build-linux-rpm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Assert tag matches version.yaml
         run: bash .github/scripts/assert-release-version.sh
-
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-
       - name: Verify release artifacts
         run: |
           set -euo pipefail
           required=(
-            dist/Aqloss-windows-installer.exe
-            dist/Aqloss-windows-portable.zip
             dist/Aqloss-linux-installer.deb
             dist/Aqloss-linux-installer.rpm
             dist/Aqloss-x86_64.AppImage
             dist/Aqloss-x86_64.AppImage.zsync
             dist/Aqloss-linux-portable.tar.gz
-            dist/Aqloss-android-arm64.apk
-            dist/Aqloss-android-arm32.apk
-            dist/Aqloss-android-x86_64.apk
           )
-          missing=0
-          for f in "${required[@]}"; do
-            if [ ! -f "$f" ]; then
-              echo "Missing artifact: $f"
-              missing=1
+          for file in "${required[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "Missing artifact: $file"
+              find dist -type f | sort || true
+              exit 1
             fi
           done
-          if [ "$missing" -ne 0 ]; then
-            echo "--- dist tree ---"
-            find dist -type f | sort || true
-            exit 1
-          fi
-          echo "All release artifacts present."
-
       - name: Generate changelog
         run: |
           VERSION="${{ github.ref_name }}"
           VERSION_BARE="${VERSION#v}"
-          SECTION=$(awk \
-            "/^## \\[${VERSION_BARE}\\]/{found=1; next} found && /^## \\[/{exit} found{print}" \
-            changelog.md 2>/dev/null || true)
+          SECTION=$(awk "/^## \[${VERSION_BARE}\]/{found=1; next} found && /^## \[/{exit} found{print}" changelog.md 2>/dev/null || true)
           if [ -z "$SECTION" ]; then
             PREV_TAG=$(git tag --sort=-version:refname | sed -n '2p')
-            if [ -z "$PREV_TAG" ]; then
-              SECTION=$(git log --oneline --no-decorate | head -20)
-            else
-              SECTION=$(git log --oneline --no-decorate "${PREV_TAG}..HEAD")
-            fi
+            if [ -z "$PREV_TAG" ]; then SECTION=$(git log --oneline --no-decorate | head -20); else SECTION=$(git log --oneline --no-decorate "${PREV_TAG}..HEAD"); fi
           fi
-          {
-            echo "CHANGELOG<<EOF"
-            echo "$SECTION"
-            echo "EOF"
-          } >> "$GITHUB_ENV"
-
+          { echo "CHANGELOG<<EOF"; echo "$SECTION"; echo "EOF"; } >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
           name: Aqloss ${{ github.ref_name }}
           body: |
             ${{ env.CHANGELOG }}
 
-            ## Downloads
-
-            ### Windows
-            [![Windows-Installer](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-windows-installer.exe?style=for-the-badge&logo=windows&logoColor=white&label=Installer&color=blue)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-windows-installer.exe)
-            [![Windows-Portable](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-windows-portable.zip?style=for-the-badge&logo=windows&logoColor=white&label=Portable&color=blue)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-windows-portable.zip)
-
-            ### Linux
-            [![Linux-Debian](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-linux-installer.deb?style=for-the-badge&logo=linux&logoColor=white&label=.deb&color=e07334)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-linux-installer.deb)
-            [![Linux-RPM](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-linux-installer.rpm?style=for-the-badge&logo=linux&logoColor=white&label=.rpm&color=e07334)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-linux-installer.rpm)
-            [![Linux-AppImage](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-x86_64.AppImage?style=for-the-badge&logo=linux&logoColor=white&label=AppImage&color=e07334)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-x86_64.AppImage)
-            [![Linux-Portable](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-linux-portable.tar.gz?style=for-the-badge&logo=linux&logoColor=white&label=Portable&color=e07334)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-linux-portable.tar.gz)
-
-            ### Android
-            [![Android-ARM64](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-android-arm64.apk?style=for-the-badge&logo=android&logoColor=white&label=ARM64&color=3ddc84)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-android-arm64.apk)
-            [![Android-ARM32](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-android-arm32.apk?style=for-the-badge&logo=android&logoColor=white&label=ARM32&color=3ddc84)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-android-arm32.apk)
-            [![Android-x86_64](https://img.shields.io/github/downloads/nokarin-dev/aqloss/${{ github.ref_name }}/Aqloss-android-x86_64.apk?style=for-the-badge&logo=android&logoColor=white&label=x86_64&color=3ddc84)](https://github.com/nokarin-dev/aqloss/releases/download/${{ github.ref_name }}/Aqloss-android-x86_64.apk)
-
+            ## Linux downloads
+            - **Debian/Ubuntu:** `Aqloss-linux-installer.deb`
+            - **Fedora/RPM:** `Aqloss-linux-installer.rpm`
+            - **AppImage:** `Aqloss-x86_64.AppImage`
+            - **Portable:** `Aqloss-linux-portable.tar.gz`
           draft: false
           prerelease: false
           files: |
-            dist/Aqloss-windows-installer.exe
-            dist/Aqloss-windows-portable.zip
             dist/Aqloss-linux-installer.deb
             dist/Aqloss-linux-installer.rpm
             dist/Aqloss-x86_64.AppImage
             dist/Aqloss-x86_64.AppImage.zsync
             dist/Aqloss-linux-portable.tar.gz
-            dist/Aqloss-android-arm64.apk
-            dist/Aqloss-android-arm32.apk
-            dist/Aqloss-android-x86_64.apk
           token: ${{ secrets.GH_TOKEN }}

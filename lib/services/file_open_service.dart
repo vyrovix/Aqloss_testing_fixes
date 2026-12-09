@@ -1,4 +1,4 @@
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 
 import 'package:aqloss/plugins/plugin_io_service.dart';
 import 'package:aqloss/providers/plugin_provider.dart';
@@ -20,22 +20,8 @@ class FileOpenService {
 
   void init() {
     _channel.setMethodCallHandler(_handle);
-    _checkStartupArg();
+    _channel.invokeMethod<void>('ready').catchError((_) {});
     Logger.debugFrontend('[file_open] channel ready');
-  }
-
-  void _checkStartupArg() {
-    if (!Platform.isLinux && !Platform.isWindows) return;
-    final args = Platform.executableArguments;
-    for (final arg in args) {
-      final lower = arg.toLowerCase();
-      if (lower.endsWith('.aqp') || lower.endsWith('.aqx')) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _handle(MethodCall('openFile', arg));
-        });
-        break;
-      }
-    }
   }
 
   Future<void> _handle(MethodCall call) async {

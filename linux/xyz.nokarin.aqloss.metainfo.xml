@@ -5,7 +5,7 @@
     <summary>Audio, uncompromised.</summary>
     <description>
         <p>
-            Aqloss is a music player built around a Rust audio engine, with optional WASAPI Exclusive mode on Windows for bit-perfect output to compatible hardware.
+            Aqloss is a Linux music player built around a Rust audio engine, with direct ALSA output for bit-perfect playback on compatible hardware.
         </p>
     </description>
 

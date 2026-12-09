@@ -5,7 +5,7 @@ import 'package:aqloss/plugins/plugin_api.dart';
 import 'package:aqloss/plugins/plugin_registry.dart';
 import 'package:aqloss/services/loved_sync.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 const _kHistoryKey = 'aqloss_play_history';
 const _kLovedKey = 'aqloss_loved_tracks';
@@ -103,7 +103,7 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
 
   // Persistence
   Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await AqlossPreferences.getInstance();
 
     // History
     final rawHistory = p.getStringList(_kHistoryKey) ?? [];
@@ -136,7 +136,7 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
   }
 
   Future<void> _saveHistory() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await AqlossPreferences.getInstance();
     await p.setStringList(
       _kHistoryKey,
       state.entries.map((e) => jsonEncode(e.toJson())).toList(),
@@ -144,7 +144,7 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
   }
 
   Future<void> _saveLoved() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await AqlossPreferences.getInstance();
     await p.setString(_kLovedKey, jsonEncode(state.lovedPaths.toList()));
   }
 

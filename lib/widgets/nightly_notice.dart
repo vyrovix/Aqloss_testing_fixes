@@ -3,14 +3,14 @@ import 'package:aqloss/l10n/l10n.dart';
 import 'package:aqloss/util/notices.dart';
 import 'package:aqloss/widgets/ui/ui_kit.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 Future<void> maybeShowNightlyNotice(
   BuildContext context, {
   bool isNightly = kIsNightly,
 }) async {
   if (!isNightly) return;
-  final prefs = await SharedPreferences.getInstance();
+  final prefs = await AqlossPreferences.getInstance();
   if (!shouldShowNightlyNotice(
     isNightly: isNightly,
     acked: prefs.getBool(kNightlyAckPref) == true,

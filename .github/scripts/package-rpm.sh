@@ -7,7 +7,7 @@ BUNDLE_DIR="${BUNDLE:-build/linux/x64/release/bundle}"
 RPMROOT="${RPMROOT:-$PWD/rpmbuild}"
 
 if [ ! -d "${BUNDLE_DIR}" ]; then
-  echo "Flutter Linux bundle not found: ${BUNDLE_DIR}" >&2
+  echo "Linux application bundle not found: ${BUNDLE_DIR}" >&2
   exit 1
 fi
 
@@ -34,10 +34,10 @@ Summary:        High-quality local music player
 License:        GPLv3
 URL:            https://github.com/nokarin-dev/aqloss
 BuildArch:      x86_64
-Requires:       gtk3, xz-libs, alsa-lib, pipewire-libs, pulseaudio-libs, libayatana-appindicator-gtk3
+Requires:       gtk3, xz-libs, alsa-lib, pipewire-libs, pulseaudio-libs, opus, libstdc++
 
 %description
-Aqloss is a cross-platform music player engineered for bit-perfect, lossless, and hi-res audio playback.
+Aqloss is a Linux music player engineered for bit-perfect, lossless, and hi-res audio playback.
 
 %install
 set -euo pipefail

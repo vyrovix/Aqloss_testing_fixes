@@ -7,7 +7,7 @@ ZSYNC_NAME="$(basename "${OUTPUT}").zsync"
 UPDATE_INFO="${UPDATE_INFO:-gh-releases-zsync|nokarin-dev|Aqloss|latest|${ZSYNC_NAME}}"
 
 if [ ! -d "${BUNDLE}" ]; then
-  echo "Flutter Linux bundle not found: ${BUNDLE}" >&2
+  echo "Linux application bundle not found: ${BUNDLE}" >&2
   exit 1
 fi
 
@@ -36,6 +36,16 @@ mkdir -p AppDir/app AppDir/usr/share/icons/hicolor/256x256/apps \
 
 cp -r "${BUNDLE}/." AppDir/app/
 
+# The Rust Opus adapter links to the system Opus ABI. Bundle the runtime
+# library so the AppImage can decode Opus even on hosts without libopus0.
+OPUS_LIBRARY="$(ldconfig -p | awk '$1 == "libopus.so.0" { print $NF; exit }')"
+if [ -z "${OPUS_LIBRARY}" ] || [ ! -f "${OPUS_LIBRARY}" ]; then
+  echo "libopus.so.0 is required to build the AppImage (install libopus-dev)" >&2
+  exit 1
+fi
+mkdir -p AppDir/app/lib
+cp -L "${OPUS_LIBRARY}" AppDir/app/lib/libopus.so.0
+
 if [ -f assets/icons/icon_256.png ]; then
   cp assets/icons/icon_256.png \
     AppDir/usr/share/icons/hicolor/256x256/apps/xyz.nokarin.aqloss.png
@@ -44,7 +54,10 @@ else
   printf 'PNG' > AppDir/xyz.nokarin.aqloss.png
 fi
 
-cp linux/xyz.nokarin.aqloss.desktop AppDir/xyz.nokarin.aqloss.desktop
+# The AppImage desktop entry must execute AppRun; Debian/RPM use the
+# lowercase /usr/bin/aqloss command instead.
+sed 's/^Exec=aqloss /Exec=AppRun /' \
+  linux/xyz.nokarin.aqloss.desktop > AppDir/xyz.nokarin.aqloss.desktop
 cp linux/xyz.nokarin.aqloss.xml AppDir/usr/share/mime/packages/xyz.nokarin.aqloss.xml
 cp linux/xyz.nokarin.aqloss.metainfo.xml \
   AppDir/usr/share/metainfo/xyz.nokarin.aqloss.metainfo.xml
@@ -52,7 +65,7 @@ cp linux/xyz.nokarin.aqloss.metainfo.xml \
 cat > AppDir/AppRun <<'EOF'
 #!/bin/sh
 APPDIR="$(dirname "$(readlink -f "$0")")"
-export LD_LIBRARY_PATH="$APPDIR/app/lib:$LD_LIBRARY_PATH"
+export LD_LIBRARY_PATH="$APPDIR/app/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 EXE_NAME=$(find "$APPDIR/app" -maxdepth 1 -type f ! -name "*.so" ! -name "*.desktop" ! -name "ffmpeg" | xargs -I{} basename {} | head -1)
 [ -z "$EXE_NAME" ] && echo "Aqloss: executable not found" >&2 && exit 1
 cd "$APPDIR/app"

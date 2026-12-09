@@ -21,7 +21,7 @@ import 'package:aqloss/util/missing_files.dart';
 import 'package:aqloss/util/playback.dart';
 import 'package:aqloss/util/sleep_timer.dart';
 import 'package:aqloss/util/track_positions.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 const _kVolumeKey = 'aqloss_volume';
 
@@ -371,13 +371,13 @@ class PlayerNotifier extends StateNotifier<PlayerState> {
   bool get mounted => !_disposed;
 
   Future<void> _restoreVolume() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await AqlossPreferences.getInstance();
     final v = (p.getDouble(_kVolumeKey) ?? 1.0).clamp(0.0, 1.0);
     if (mounted) state = state.copyWith(volume: v);
   }
 
   Future<void> _saveVolume(double v) async =>
-      (await SharedPreferences.getInstance()).setDouble(_kVolumeKey, v);
+      (await AqlossPreferences.getInstance()).setDouble(_kVolumeKey, v);
 
   Future<void> loadWithQueue(
     Track track,

@@ -3,8 +3,7 @@ name: Bug report
 about: Create a report to help us improve
 title: "[BUG]"
 labels:
-  "bug, platform: android, platform: linux,
-  platform: windows"
+  "bug, platform: linux"
 assignees: nokarin-dev
 ---
 
@@ -27,16 +26,10 @@ If applicable, add screenshots to help explain your problem.
 
 **Desktop (please complete the following information):**
 
-- OS: [e.g. Windows]
-- Version [e.g. 25H2]
-- Aqloss version [e.g v0.2.0]
-
-**Smartphone (please complete the following information):**
-
-- Device: [e.g. Pixel 9]
-- OS: [e.g. Android 15]
-- Version [e.g. 22]
-- Aqloss version [e.g v0.2.0]
+- Distribution / version: [e.g. Gentoo, Fedora 43, Ubuntu 26.04]
+- Desktop environment / compositor: [e.g. KDE Plasma, GNOME, Hyprland]
+- Audio backend: [e.g. PipeWire, PulseAudio, ALSA]
+- Aqloss version: [e.g. 1.1.0]
 
 **Additional context**
 Add any other context about the problem here.

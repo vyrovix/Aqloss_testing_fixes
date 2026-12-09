@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:aqloss/services/linux_paths.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 
 enum LogLevel {
@@ -34,7 +34,7 @@ class Logger {
   static late final Map<LogTarget, File> _files;
 
   static Future<Directory> _rootDir() async {
-    return getApplicationSupportDirectory();
+    return AqlossPaths.applicationSupportDirectory();
   }
 
   static Future<Directory> logDirectory() async {

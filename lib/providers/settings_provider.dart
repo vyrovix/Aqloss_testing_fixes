@@ -7,7 +7,7 @@ import 'package:aqloss/theme/ui_framework.dart';
 import 'package:aqloss/util/eq_presets.dart';
 import 'package:aqloss/util/playback_speed.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 enum ShortcutAction {
   playPause,
@@ -76,8 +76,7 @@ AudioOutputMode platformDefaultOutputMode({bool? windows}) {
 }
 
 bool platformDefaultDiscordRpc({bool? desktop}) {
-  final isDesktop =
-      desktop ?? (Platform.isWindows || Platform.isLinux);
+  final isDesktop = desktop ?? Platform.isLinux;
   return isDesktop;
 }
 
@@ -385,7 +384,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   }
 
   Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await AqlossPreferences.getInstance();
     final rawGains = p.getStringList(_kEqGains);
     final eqGains = rawGains != null
         ? rawGains.map((s) => double.tryParse(s) ?? 0.0).take(10).toList()
@@ -463,7 +462,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   }
 
   Future<void> _save() async {
-    final p = await SharedPreferences.getInstance();
+    final p = await AqlossPreferences.getInstance();
     await Future.wait([
       p.setInt(_kOutputMode, state.outputMode.index),
       state.selectedDeviceId != null
@@ -593,7 +592,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     _save();
   }
 
-  static Map<ShortcutAction, String> _loadShortcuts(SharedPreferences p) {
+  static Map<ShortcutAction, String> _loadShortcuts(AqlossPreferences p) {
     final raw = p.getString(_kShortcuts);
     if (raw == null) return {};
     try {
@@ -612,7 +611,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   }
 
   static Future<void> _saveShortcuts(
-    SharedPreferences p,
+    AqlossPreferences p,
     Map<ShortcutAction, String> shortcuts,
   ) async {
     final raw = jsonEncode({

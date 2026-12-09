@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:aqloss/app_version.dart';
 import 'package:aqloss/providers/accent_provider.dart';
@@ -12,7 +11,6 @@ import 'package:aqloss/services/lastfm_service.dart';
 import 'package:aqloss/services/loved_sync.dart';
 import 'package:aqloss/services/notifier/media_control_service.dart';
 import 'package:aqloss/services/scrobble_controller.dart';
-import 'package:aqloss/services/tray_service.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/l10n/l10n.dart';
 import 'package:aqloss/util/notices.dart';
@@ -21,7 +19,7 @@ import 'package:aqloss/widgets/nightly_notice.dart';
 import 'package:aqloss/widgets/q_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 class SettingsWatcher extends ConsumerStatefulWidget {
   final Widget child;
@@ -45,11 +43,7 @@ class _SettingsWatcherState extends ConsumerState<SettingsWatcher> {
   bool _updateCheckStarted = false;
   bool _nightlyNoticeStarted = false;
   bool _firstFolderStarted = false;
-  bool _trayStarted = false;
   bool _exclusiveCorrected = false;
-  String? _trayTrack;
-  bool? _trayPlaying;
-  String? _trayLanguage;
 
   static const _kUpdateNotified = 'aqloss_update_notified';
 
@@ -105,7 +99,6 @@ class _SettingsWatcherState extends ConsumerState<SettingsWatcher> {
       _checkUpdateToast(s);
       _maybeNightlyNotice();
       _maybeFirstMusicFolder(library);
-      _syncTray(s, player);
       _correctExclusiveOutput(s);
     });
 
@@ -353,7 +346,7 @@ class _SettingsWatcherState extends ConsumerState<SettingsWatcher> {
   }
 
   Future<void> _promptFirstMusicFolder() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AqlossPreferences.getInstance();
     if (prefs.getBool(kFirstMusicFolderPref) == true) return;
     await prefs.setBool(kFirstMusicFolderPref, true);
     if (!mounted) return;
@@ -370,55 +363,11 @@ class _SettingsWatcherState extends ConsumerState<SettingsWatcher> {
       if (!mounted || result.status != UpdateCheckStatus.available) return;
       final ver = result.latestVersion;
       if (ver == null || ver.isEmpty) return;
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await AqlossPreferences.getInstance();
       if (prefs.getString(_kUpdateNotified) == ver) return;
       await prefs.setString(_kUpdateNotified, ver);
       if (mounted) _notice(updateAvailableMessage(ver));
     });
   }
 
-  void _syncTray(SettingsState s, PlayerState player) {
-    if (!s.loaded) return;
-    if (!(Platform.isWindows || Platform.isLinux)) return;
-
-    if (!_trayStarted) {
-      _trayStarted = true;
-      final n = ref.read(playerProvider.notifier);
-      final tray = TrayService.instance;
-      tray.onShow = () {
-        unawaited(tray.showWindow());
-      };
-      tray.onPlayPause = () {
-        if (ref.read(playerProvider).status == PlayerStatus.playing) {
-          n.pause();
-        } else {
-          n.play();
-        }
-      };
-      tray.onNext = n.skipNext;
-      tray.onPrevious = n.skipPrevious;
-      tray.onQuit = () {
-        n.persistPlayback();
-        unawaited(tray.quitApp());
-      };
-    }
-
-    final playing = player.status == PlayerStatus.playing;
-    final path = player.currentTrack?.path;
-    if (path == _trayTrack &&
-        playing == _trayPlaying &&
-        s.language == _trayLanguage) {
-      return;
-    }
-    _trayTrack = path;
-    _trayPlaying = playing;
-    _trayLanguage = s.language;
-    unawaited(
-      TrayService.instance.sync(
-        playing: playing,
-        title: player.currentTrack?.displayTitle,
-        artist: player.currentTrack?.displayArtist,
-      ),
-    );
-  }
 }

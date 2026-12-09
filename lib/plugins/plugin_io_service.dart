@@ -7,9 +7,9 @@ import 'package:aqloss/plugins/plugin_api.dart';
 import 'package:aqloss/plugins/plugin_registry.dart';
 import 'package:aqloss/util/logger.dart';
 import 'package:archive/archive_io.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:aqloss/services/linux_file_picker.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:aqloss/services/linux_paths.dart';
 
 const _kExtension = 'aqx';
 
@@ -115,12 +115,11 @@ class PluginIOService {
       _install(bytes);
 
   static Future<PluginPreviewResult> previewFromPicker() async {
-    PlatformFile? picked;
+    String? picked;
     try {
-      picked = await FilePicker.pickFile(
-        dialogTitle: tr('plugins.install_title'),
-        type: FileType.custom,
-        allowedExtensions: [_kExtension],
+      picked = await LinuxFilePicker.pickFile(
+        title: tr('plugins.install_title'),
+        extensions: [_kExtension],
       );
     } catch (e) {
       return PluginPreviewResult._(
@@ -135,7 +134,7 @@ class PluginIOService {
 
     Uint8List bytes;
     try {
-      bytes = await picked.readAsBytes();
+      bytes = await File(picked).readAsBytes();
     } catch (e) {
       return PluginPreviewResult._(
         status: PluginImportStatus.extractError,
@@ -358,7 +357,7 @@ class PluginIOService {
       );
 
       final encoder = ZipFileEncoder();
-      final tmp = await getTemporaryDirectory();
+      final tmp = await AqlossPaths.temporaryDirectory();
       final tmpPath = p.join(tmp.path, '${_safeName(pluginId)}.aqx');
       encoder.create(tmpPath);
 
@@ -366,14 +365,15 @@ class PluginIOService {
       encoder.close();
 
       final outBytes = await File(tmpPath).readAsBytes();
-      final saved = await FilePicker.saveFile(
-        dialogTitle: tr('plugins.export_title'),
+      final saved = await LinuxFilePicker.saveFile(
+        title: tr('plugins.export_title'),
         fileName: '${_safeName(manifest.id)}.$_kExtension',
-        type: FileType.custom,
-        allowedExtensions: [_kExtension],
-        bytes: outBytes,
+        extensions: [_kExtension],
       );
 
+      if (saved != null) {
+        await File(saved).writeAsBytes(outBytes, flush: true);
+      }
       await File(tmpPath).delete();
       return saved != null;
     } catch (e) {

@@ -1,14 +1,13 @@
-import 'dart:io' show Platform;
+import 'dart:io';
 
 import 'package:aqloss/services/file_open_service.dart';
+import 'package:aqloss/services/linux_window_service.dart';
 import 'package:aqloss/src/rust/frb_generated.dart';
 import 'package:aqloss/util/logger.dart';
-import 'package:aqloss/widgets/mini_player_window.dart';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 import 'app.dart';
 import 'plugins/plugin_registry.dart';
@@ -16,47 +15,18 @@ import 'providers/plugin_provider.dart';
 import 'providers/settings_provider.dart';
 import 'services/audio_service.dart';
 import 'services/discord_service.dart';
-import 'services/notifier/media_control_windows.dart';
 
 final _container = ProviderContainer();
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LinuxWindowService.initialize();
 
-  final isDesktop = Platform.isWindows || Platform.isLinux;
-
-  if (isDesktop) {
-    await windowManager.ensureInitialized();
-
-    final windowController = await WindowController.fromCurrentEngine();
-    if (windowController.arguments == 'mini_player') {
-      runApp(const ProviderScope(child: MiniPlayerStandalone()));
-      return;
-    }
-
-    if (Platform.isWindows) {
-      await MediaControlPlatform.initialize();
-    }
-
-    await windowManager.waitUntilReadyToShow(
-      WindowOptions(
-        size: const Size(1280, 720),
-        minimumSize: const Size(800, 600),
-        center: true,
-        titleBarStyle: TitleBarStyle.hidden,
-        skipTaskbar: false,
-        title: 'Aqloss',
-        backgroundColor: Platform.isLinux ? Colors.transparent : null,
-      ),
-      () async {
-        await windowManager.show();
-        await windowManager.focus();
-      },
-    );
-    await windowManager.setPreventClose(true);
-  }
-
-  await AqlossCore.init();
+  final executableDirectory = File(Platform.resolvedExecutable).parent;
+  final rustLibrary = executableDirectory.path + '/lib/libaqloss_rust_core.so';
+  await AqlossCore.init(
+    externalLibrary: ExternalLibrary.open(rustLibrary),
+  );
   await Logger.init();
 
   runApp(
@@ -64,12 +34,9 @@ void main(List<String> args) async {
   );
 
   WidgetsBinding.instance.addPostFrameCallback((_) async {
-    if (Platform.isAndroid) {
-      await Future.delayed(const Duration(milliseconds: 800));
-    }
     try {
       final (deviceId, exclusive, volume) = await _loadStartupPrefs();
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await AqlossPreferences.getInstance();
       final settings = await _loadSettingsState(prefs);
       await AudioService.init(
         deviceId: deviceId,
@@ -77,9 +44,8 @@ void main(List<String> args) async {
         volume: volume,
         settings: settings,
       );
-      DiscordService.enabled = isDesktop && settings.discordRpc;
+      DiscordService.enabled = settings.discordRpc;
 
-      // Wire plugin registry
       await PluginRegistry.instance.init();
       _container.read(pluginProvider.notifier).refresh();
       FileOpenService.instance.init();
@@ -91,7 +57,7 @@ void main(List<String> args) async {
 
 Future<(String?, bool, double)> _loadStartupPrefs() async {
   try {
-    final p = await SharedPreferences.getInstance();
+    final p = await AqlossPreferences.getInstance();
     final deviceId = p.getString('aqloss_selected_device_id');
     final modeIdx =
         p.getInt('aqloss_output_mode') ?? platformDefaultOutputMode().index;
@@ -107,7 +73,7 @@ Future<(String?, bool, double)> _loadStartupPrefs() async {
   }
 }
 
-Future<SettingsState> _loadSettingsState(SharedPreferences p) async {
+Future<SettingsState> _loadSettingsState(AqlossPreferences p) async {
   return SettingsState(
     notchFilter: p.getBool('aqloss_notch_filter') ?? true,
     skipSilence: p.getBool('aqloss_skip_silence') ?? false,

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:aqloss/util/track_positions.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqloss/services/preferences_store.dart';
 
 const _kPositions = 'aqloss_track_positions';
 const _kSession = 'aqloss_playback_session';
@@ -61,7 +61,7 @@ class PositionStore {
 
   Future<void> _load() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await AqlossPreferences.getInstance();
       final raw = prefs.getString(_kPositions);
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
@@ -118,7 +118,7 @@ class PositionStore {
   Future<void> saveSession(PlaybackSession session) async {
     _session = session;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await AqlossPreferences.getInstance();
       await prefs.setString(_kSession, jsonEncode(session.toJson()));
     } catch (_) {}
   }
@@ -126,7 +126,7 @@ class PositionStore {
   Future<void> _flushPositions() async {
     _lastWrite = DateTime.now();
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await AqlossPreferences.getInstance();
       await prefs.setString(_kPositions, jsonEncode(_positions));
     } catch (_) {}
   }

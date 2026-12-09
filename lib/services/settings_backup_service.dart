@@ -5,9 +5,7 @@ import 'package:aqloss/models/playlist.dart';
 import 'package:aqloss/providers/settings_provider.dart';
 import 'package:aqloss/util/notices.dart';
 import 'package:aqloss/util/settings_backup.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:aqloss/services/linux_file_picker.dart';
 
 const _kExtension = 'json';
 const _kFileName = 'aqloss-backup.json';
@@ -45,27 +43,12 @@ class SettingsBackupService {
         ),
       );
 
-      if (Platform.isWindows || Platform.isLinux) {
-        final uri = await FilePicker.saveFile(
-          bytes: utf8.encode(json),
-          dialogTitle: 'Export backup',
-          fileName: _kFileName,
-          type: FileType.custom,
-          allowedExtensions: [_kExtension],
-        );
-        if (uri == null) {
-          return const BackupExportResult.fail(null);
-        }
-        final savePath = uri.scheme == 'file'
-            ? uri.toFilePath()
-            : uri.toString();
-        return BackupExportResult.ok(savePath);
-      }
-
-      final dir =
-          await getExternalStorageDirectory() ??
-          await getApplicationDocumentsDirectory();
-      final savePath = p.join(dir.path, _kFileName);
+      final savePath = await LinuxFilePicker.saveFile(
+        title: 'Export backup',
+        fileName: _kFileName,
+        extensions: [_kExtension],
+      );
+      if (savePath == null) return const BackupExportResult.fail(null);
       await File(savePath).writeAsString(json, flush: true);
       return BackupExportResult.ok(savePath);
     } catch (_) {
@@ -75,15 +58,12 @@ class SettingsBackupService {
 
   static Future<BackupImportResult> import() async {
     try {
-      final file = await FilePicker.pickFile(
-        dialogTitle: 'Restore backup',
-        type: FileType.custom,
-        allowedExtensions: [_kExtension],
+      final path = await LinuxFilePicker.pickFile(
+        title: 'Restore backup',
+        extensions: [_kExtension],
       );
-      if (file == null) {
-        return const BackupImportResult.fail(null);
-      }
-      final raw = utf8.decode(await file.readAsBytes());
+      if (path == null) return const BackupImportResult.fail(null);
+      final raw = await File(path).readAsString();
       return parseBackupText(raw);
     } catch (_) {
       return const BackupImportResult.fail(kBackupFailedMessage);

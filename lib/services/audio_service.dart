@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
-import 'package:flutter/services.dart';
 import 'package:aqloss/util/logger.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/providers/settings_provider.dart';
@@ -23,7 +21,6 @@ class AudioService {
   static bool _reinitingForDevice = false;
   static List<String> _lastDeviceIds = [];
   static String? _lastDefaultId;
-  static StreamSubscription<dynamic>? _routeSub;
 
   static void _startWatchdog() {
     _watchdog?.cancel();
@@ -56,8 +53,6 @@ class AudioService {
     _watchdog = null;
     _deviceWatchdog?.cancel();
     _deviceWatchdog = null;
-    _routeSub?.cancel();
-    _routeSub = null;
   }
 
   static Future<void> shutdown() async {
@@ -120,16 +115,6 @@ class AudioService {
     });
   }
 
-  static void _startAndroidRouteListener() {
-    if (!Platform.isAndroid) return;
-    _routeSub?.cancel();
-    const channel = EventChannel('xyz.nokarin.aqloss/audio_route');
-    _routeSub = channel.receiveBroadcastStream().listen((_) {
-      if (_reinitingForDevice || _recovering) return;
-      Logger.debugAudioService('audio route changed');
-      onDeviceChanged?.call(null);
-    }, onError: (_) {});
-  }
 
   // Init
   static Future<void> init({
@@ -184,7 +169,6 @@ class AudioService {
     if (settings != null) await applyAllDsp(settings);
     _startWatchdog();
     _startDeviceWatchdog();
-    _startAndroidRouteListener();
   }
 
   static Future<bool> reinitToDevice({

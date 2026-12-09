@@ -7,7 +7,7 @@ import 'package:aqloss/plugins/webhook_dispatcher.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/util/logger.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:aqloss/services/linux_paths.dart';
 
 class PluginRegistry {
   PluginRegistry._();
@@ -379,7 +379,7 @@ class PluginRegistry {
           '';
       return Directory('$home/.aqloss/plugins');
     }
-    final support = await getApplicationSupportDirectory();
+    final support = await AqlossPaths.applicationSupportDirectory();
     return Directory('${support.path}/plugins');
   }
 
@@ -417,7 +417,7 @@ class PluginRegistry {
   }
 
   Future<File> _stateFile() async {
-    final support = await getApplicationSupportDirectory();
+    final support = await AqlossPaths.applicationSupportDirectory();
     return File('${support.path}/plugin_state.json');
   }
 }

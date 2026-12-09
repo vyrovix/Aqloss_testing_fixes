@@ -33,7 +33,6 @@ import 'package:aqloss/util/settings_backup.dart';
 import 'package:aqloss/util/support_links.dart';
 import 'package:aqloss/widgets/ui/ui_kit.dart';
 import 'package:aqloss/util/logger.dart';
-import 'package:open_file/open_file.dart';
 
 // Top-level page entries
 enum _SettingsPage {
@@ -130,7 +129,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final narrow = MediaQuery.of(context).size.width < 640;
     final isDesktop =
-        Platform.isWindows || Platform.isLinux;
+        Platform.isLinux;
 
     // On narrow screens fall back to single-column
     if (narrow) {
@@ -1489,16 +1488,6 @@ class _DisplayPane extends ConsumerWidget {
                 onChanged: (i) => n.setAppStyle(AppStyle.values[i]),
               ),
             ],
-            if (s.uiFramework == UiFramework.material3) ...[
-              _Div(),
-              _ToggleRow(
-                icon: Icons.color_lens_outlined,
-                title: tr('display.dynamic'),
-                subtitle: tr('display.dynamic_sub'),
-                value: s.materialYou,
-                onChanged: (_) => n.toggleMaterialYou(),
-              ),
-            ],
             _Div(),
             _ToggleRow(
               icon: Icons.speed_rounded,
@@ -1523,16 +1512,6 @@ class _DisplayPane extends ConsumerWidget {
                 subtitle: tr('display.title_bar_sub'),
                 value: s.showTitleBar,
                 onChanged: (_) => n.toggleShowTitleBar(),
-              ),
-            ],
-            if (Platform.isWindows || Platform.isLinux) ...[
-              _Div(),
-              _ToggleRow(
-                icon: Icons.desktop_windows_outlined,
-                title: tr('display.tray'),
-                subtitle: tr('display.tray_sub'),
-                value: s.closeToTray,
-                onChanged: (_) => n.toggleCloseToTray(),
               ),
             ],
             _Div(),
@@ -1798,7 +1777,6 @@ class _ShortcutsPaneState extends ConsumerState<_ShortcutsPane> {
       ShortcutAction.toggleSidebar,
       ShortcutAction.toggleQueue,
       ShortcutAction.search,
-      ShortcutAction.miniPlayer,
       ShortcutAction.newPlaylist,
     ],
     'sidebar.navigate': [
@@ -2501,11 +2479,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: () {
-          if (Platform.isWindows) {
-            Process.run('cmd', ['/c', 'start', widget.url]);
-          } else if (Platform.isLinux) {
-            Process.run('xdg-open', [widget.url]);
-          }
+          Process.start('xdg-open', [widget.url], mode: ProcessStartMode.detached);
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 130),
@@ -2550,7 +2524,7 @@ class _IntegrationsPane extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
 
-    if (!Platform.isWindows && !Platform.isLinux) {
+    if (!Platform.isLinux) {
       return _Pane(
         page: _SettingsPage.integrations,
         children: [
@@ -2844,7 +2818,7 @@ class _AboutPane extends ConsumerWidget {
                     label: tr('support.open_logs'),
                     onTap: () async {
                       final logDir = await Logger.logDirectory();
-                      OpenFile.open(logDir.path);
+                      Process.start('xdg-open', [logDir.path], mode: ProcessStartMode.detached);
                     },
                   ),
                 ],
