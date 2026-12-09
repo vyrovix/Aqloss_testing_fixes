@@ -163,7 +163,8 @@ const kEnglishCopy = <String, String>{
   'player.loop_all': 'Loop: all',
   'player.bit_perfect': 'BIT-PERFECT',
   'player.bit_perfect_word': 'bit-perfect',
-  'player.exclusive_hint': 'Exclusive / bit-perfect - audio is sent to the DAC unchanged',
+  'player.exclusive_hint':
+      'Exclusive / bit-perfect - audio is sent to the DAC unchanged',
   'player.exclusive_blocked': 'Can\'t be used while exclusive mode is on. Audio is sent to the DAC unchanged.',
   'player.failed': 'Playback failed',
   'player.copy': 'Copy now playing',
@@ -191,7 +192,8 @@ const kEnglishCopy = <String, String>{
   'lyrics.hide': 'Hide lyrics',
   'lyrics.close': 'Close',
   'lyrics.empty': 'No lyrics found',
-  'lyrics.hint': 'Embed lyrics in the audio file tags,\nor add a .lrc file next to it',
+  'lyrics.hint':
+      'Embed lyrics in the audio file tags,\nor add a .lrc file next to it',
   'lyrics.embedded': 'Embedded',
   'lyrics.lrc': '.lrc file',
   'lyrics.txt': '.txt file',
@@ -237,7 +239,8 @@ const kEnglishCopy = <String, String>{
   'settings.display': 'Display',
   'settings.display_sub': 'Theme, language, spectrum analyser, album art',
   'settings.integrations': 'Integrations',
-  'settings.integrations_sub': 'Manage external services, rich presence, and plugins',
+  'settings.integrations_sub':
+      'Manage external services, rich presence, and plugins',
   'settings.shortcuts': 'Shortcuts',
   'settings.shortcuts_sub': 'Global keyboard shortcuts',
   'settings.plugins': 'Plugins',
@@ -269,7 +272,8 @@ const kEnglishCopy = <String, String>{
   'output.shared': 'Shared',
   'output.exclusive': 'Exclusive',
   'output.alsa': 'Exclusive / bit-perfect is only available on ALSA hardware devices (hw:). PipeWire and other mixer outputs stay in shared mode. Switching to exclusive pauses other apps on the sound card.',
-  'output.busy': 'Could not open exclusive output. The device is in use by another app.',
+  'output.busy':
+      'Could not open exclusive output. The device is in use by another app.',
   'output.switch_failed': 'Could not switch output device.',
   'playback.exclusive': 'Exclusive mode is on. Crossfade, ReplayGain, skip silence, and playback speed can\'t be used.',
   'playback.gapless': 'Gapless playback',
@@ -282,7 +286,8 @@ const kEnglishCopy = <String, String>{
   'playback.s8': '8s',
   'playback.gapless_locked': 'Disabled while gapless is on',
   'playback.replaygain': 'ReplayGain',
-  'playback.replaygain_sub': 'Normalises loudness using tags embedded in the file.',
+  'playback.replaygain_sub':
+      'Normalises loudness using tags embedded in the file.',
   'playback.auto': 'Auto',
   'playback.preamp': 'Pre-amp',
   'playback.preamp_sub': 'Boost or cut applied before ReplayGain. Negative values prevent clipping.',
@@ -291,7 +296,8 @@ const kEnglishCopy = <String, String>{
   'playback.speed': 'Playback speed',
   'playback.speed_sub': 'Play faster or slower. Pitch follows the speed.',
   'playback.stop_after': 'Stop after',
-  'playback.stop_after_sub': 'Automatically stops playback after the current track or album finishes.',
+  'playback.stop_after_sub':
+      'Automatically stops playback after the current track or album finishes.',
   'dsp.exclusive': 'Exclusive mode is on. EQ, soft-clip, stereo width, and Haas delay can\'t be used.',
   'dsp.soft_clip': 'Soft-clip limiter',
   'dsp.soft_clip_sub': 'Prevents digital clipping above 0 dBFS. Recommended with ReplayGain pre-amp or EQ boosts.',
@@ -316,13 +322,15 @@ const kEnglishCopy = <String, String>{
   'display.legacy': 'Legacy',
   'display.islands': 'Islands',
   'display.dynamic': 'Dynamic colour',
-  'display.dynamic_sub': 'Use system wallpaper colours (Android 12+, Windows 11, GNOME).',
+  'display.dynamic_sub':
+      'Use system wallpaper colours (Android 12+, Windows 11, GNOME).',
   'display.gpu': 'Hardware acceleration',
   'display.gpu_sub': 'GPU rendering for the interface. Turn off if the UI glitches or looks jagged; restart Aqloss after changing.',
   'display.motion': 'Reduce motion',
   'display.motion_sub': 'Skip waves, toasts, page motion, and the loading spinner. Also follows the system reduce-motion setting.',
   'display.title_bar': 'Show title bar',
-  'display.title_bar_sub': 'In-app min, max, and close. Turn this off on a tiling window manager.',
+  'display.title_bar_sub':
+      'In-app min, max, and close. Turn this off on a tiling window manager.',
   'display.tray': 'Close to tray',
   'display.tray_sub': 'Closing the window keeps music playing. Quit from the tray icon to exit.',
   'display.art': 'Album art background',
@@ -340,7 +348,8 @@ const kEnglishCopy = <String, String>{
   'display.dots': 'Dots',
   'display.classic': 'Classic',
   'display.accent': 'Accent colour',
-  'display.accent_sub': 'Tints interactive elements. Auto picks from album art.',
+  'display.accent_sub':
+      'Tints interactive elements. Auto picks from album art.',
   'display.reset': 'Reset all to defaults',
   'shortcuts.app': 'APP',
   'shortcuts.press': 'Press a key…',
@@ -356,12 +365,14 @@ const kEnglishCopy = <String, String>{
   'plugins.export_title': 'Export plugin',
   'plugins.uninstall': 'Uninstall',
   'plugins.uninstall_title': 'Uninstall "{name}"?',
-  'plugins.uninstall_body': 'The plugin and all of its files will be removed from disk.',
+  'plugins.uninstall_body':
+      'The plugin and all of its files will be removed from disk.',
   'plugins.uninstalled': '"{name}" uninstalled.',
   'plugins.uninstall_failed': 'Could not uninstall "{name}".',
   'plugins.exported': '"{name}" exported.',
   'plugins.install_ask': 'Install "{name}"?',
-  'plugins.no_permissions': 'This plugin does not request any extra permissions.',
+  'plugins.no_permissions':
+      'This plugin does not request any extra permissions.',
   'plugins.permissions': 'This plugin requests the permissions below. Only install plugins from sources you trust.',
   'plugins.perm_http': 'Outgoing HTTP requests',
   'plugins.perm_files': 'Read files inside the plugin folder',
@@ -369,11 +380,13 @@ const kEnglishCopy = <String, String>{
   'plugins.installed': 'The "{name}" plugin was successfully installed.',
   'plugins.invalid': 'This is not a valid .aqx file. It may be corrupted or not a ZIP archive.',
   'plugins.missing_manifest': 'plugin.json was not found in the .aqx file.',
-  'plugins.already': '"{name}" is already installed. Uninstall it first before reinstalling.',
+  'plugins.already':
+      '"{name}" is already installed. Uninstall it first before reinstalling.',
   'plugins.extract_failed': 'Failed to extract plugin: {error}.',
   'plugins.unknown_error': 'unknown error',
   'plugins.write_failed': 'Unable to write to the plugins folder.',
-  'plugins.load_failed': 'The plugin was extracted but could not be loaded: {error}.',
+  'plugins.load_failed':
+      'The plugin was extracted but could not be loaded: {error}.',
   'updates.installed': 'Installed version',
   'updates.unchecked': 'Not checked yet',
   'updates.checking': 'Checking for updates…',
@@ -394,12 +407,16 @@ const kEnglishCopy = <String, String>{
   'integrations.discord': 'Discord Rich Presence',
   'integrations.discord_sub': 'Shows the current track in your Discord status. Requires Discord to be running.',
   'integrations.lastfm': 'Scrobble to Last.fm',
-  'integrations.lastfm_sub': 'Submit track plays to Last.fm after 50% played or 4 minutes.',
+  'integrations.lastfm_sub':
+      'Submit track plays to Last.fm after 50% played or 4 minutes.',
   'integrations.scrobble_failed': 'Scrobble failed',
   'integrations.listenbrainz': 'Scrobble to ListenBrainz',
-  'integrations.listenbrainz_sub': 'Same threshold as Last.fm. You can enable both at once.',
-  'integrations.loved_none': 'No loved tracks found on Last.fm or ListenBrainz.',
-  'integrations.loved_count': 'Loved {count} library tracks from {total} remote likes.',
+  'integrations.listenbrainz_sub':
+      'Same threshold as Last.fm. You can enable both at once.',
+  'integrations.loved_none':
+      'No loved tracks found on Last.fm or ListenBrainz.',
+  'integrations.loved_count':
+      'Loved {count} library tracks from {total} remote likes.',
   'integrations.sync_loved': 'Sync loved tracks',
   'integrations.sync_loved_sub': 'Mark local files as loved when they match likes on Last.fm or ListenBrainz.',
   'integrations.sync': 'Sync',
@@ -418,9 +435,11 @@ const kEnglishCopy = <String, String>{
   'integrations.lastfm_sign_in': 'Sign in to Last.fm',
   'integrations.username': 'Username',
   'integrations.password': 'Password',
-  'integrations.sign_in_failed': 'Sign-in failed. Check credentials or API key.',
+  'integrations.sign_in_failed':
+      'Sign-in failed. Check credentials or API key.',
   'integrations.lastfm_key': 'Last.fm API Key',
-  'integrations.lastfm_key_hint': 'Get a free key at last.fm/api/account/create',
+  'integrations.lastfm_key_hint':
+      'Get a free key at last.fm/api/account/create',
   'integrations.api_key': 'API Key',
   'integrations.secret': 'Shared Secret',
   'integrations.clear': 'Clear',

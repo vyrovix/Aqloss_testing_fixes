@@ -28,7 +28,8 @@ class LinuxWindowService {
       }
     });
     try {
-      fullscreen.value = await _channel.invokeMethod<bool>('isFullscreen') ?? false;
+      fullscreen.value =
+          await _channel.invokeMethod<bool>('isFullscreen') ?? false;
     } on PlatformException {
       // The channel is only available in the bundled Linux runner.
     } on MissingPluginException {

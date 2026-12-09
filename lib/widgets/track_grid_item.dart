@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,8 +60,7 @@ class _TrackGridItemState extends ConsumerState<TrackGridItem> {
     final player = ref.watch(playerProvider);
     final isPlaying = player.currentTrack?.path == widget.track.path;
     final format = AudioFormat.fromExtension(widget.track.format);
-    final isDesktop =
-        Platform.isLinux;
+    final isDesktop = Platform.isLinux;
     final isM3 = context.isMaterial3Ui;
 
     final content = _GridContent(

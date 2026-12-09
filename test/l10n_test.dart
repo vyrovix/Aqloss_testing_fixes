@@ -48,10 +48,8 @@ void main() {
 
   test('a bad line is dropped and the percent counts the rest', () {
     final catalog = L10nCatalog.parse({
-      'assets/l10n/en.json':
-          '{"sidebar.library":"Library","sidebar.albums":"Albums","library.scanned":"Scanned {count} tracks"}',
-      'assets/l10n/de.json':
-          '{"_name":"Deutsch","sidebar.library":" Bibliothek ","sidebar.albums":"","library.scanned":"Titel","extra":"Ja","broken":1}',
+      'assets/l10n/en.json': '{"sidebar.library":"Library","sidebar.albums":"Albums","library.scanned":"Scanned {count} tracks"}',
+      'assets/l10n/de.json': '{"_name":"Deutsch","sidebar.library":" Bibliothek ","sidebar.albums":"","library.scanned":"Titel","extra":"Ja","broken":1}',
     });
 
     expect(catalog.englishKeys, {

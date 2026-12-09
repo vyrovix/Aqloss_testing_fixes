@@ -3,17 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('Windows defaults to exclusive', () {
-    expect(
-      platformDefaultOutputMode(windows: true),
-      AudioOutputMode.exclusive,
-    );
+    expect(platformDefaultOutputMode(windows: true), AudioOutputMode.exclusive);
   });
 
   test('other platforms default to system', () {
-    expect(
-      platformDefaultOutputMode(windows: false),
-      AudioOutputMode.system,
-    );
+    expect(platformDefaultOutputMode(windows: false), AudioOutputMode.system);
   });
 
   test('desktop defaults Discord RPC on', () {

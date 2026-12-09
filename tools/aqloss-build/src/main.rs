@@ -10,7 +10,14 @@ const APP_BINARY: &str = "Aqloss";
 const APP_ID: &str = "xyz.nokarin.aqloss";
 
 fn run(program: &OsStr, args: &[&OsStr], cwd: &Path) -> Result<()> {
-    println!("+ {} {}", program.to_string_lossy(), args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" "));
+    println!(
+        "+ {} {}",
+        program.to_string_lossy(),
+        args.iter()
+            .map(|a| a.to_string_lossy())
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
     let status = Command::new(program)
         .args(args)
         .current_dir(cwd)
@@ -21,7 +28,11 @@ fn run(program: &OsStr, args: &[&OsStr], cwd: &Path) -> Result<()> {
 
 fn ensure_success(status: ExitStatus, program: &OsStr) -> Result<()> {
     if !status.success() {
-        bail!("{} exited with status {}", program.to_string_lossy(), status);
+        bail!(
+            "{} exited with status {}",
+            program.to_string_lossy(),
+            status
+        );
     }
     Ok(())
 }
@@ -58,16 +69,25 @@ fn find_named(root: &Path, name: &str, prefer_release: bool) -> Result<PathBuf> 
         let text = path.to_string_lossy().to_ascii_lowercase();
         let release = text.contains("release");
         let linux_x64 = text.contains("linux-x64");
-        (if prefer_release == release { 0 } else { 1 }, if linux_x64 { 0 } else { 1 }, text)
+        (
+            if prefer_release == release { 0 } else { 1 },
+            if linux_x64 { 0 } else { 1 },
+            text,
+        )
     });
     matches.into_iter().next().with_context(|| {
-        format!("{name} was not found below {}. Run `flutter precache --linux` and retry", root.display())
+        format!(
+            "{name} was not found below {}. Run `flutter precache --linux` and retry",
+            root.display()
+        )
     })
 }
 
 fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
     fs::create_dir_all(destination)?;
-    for entry in fs::read_dir(source).with_context(|| format!("cannot read {}", source.display()))? {
+    for entry in
+        fs::read_dir(source).with_context(|| format!("cannot read {}", source.display()))?
+    {
         let entry = entry?;
         let source_path = entry.path();
         let destination_path = destination.join(entry.file_name());
@@ -75,7 +95,11 @@ fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
             copy_dir(&source_path, &destination_path)?;
         } else {
             fs::copy(&source_path, &destination_path).with_context(|| {
-                format!("cannot copy {} to {}", source_path.display(), destination_path.display())
+                format!(
+                    "cannot copy {} to {}",
+                    source_path.display(),
+                    destination_path.display()
+                )
             })?;
         }
     }
@@ -87,7 +111,11 @@ fn copy_file(source: &Path, destination: &Path) -> Result<()> {
         fs::create_dir_all(parent)?;
     }
     fs::copy(source, destination).with_context(|| {
-        format!("cannot copy {} to {}", source.display(), destination.display())
+        format!(
+            "cannot copy {} to {}",
+            source.display(),
+            destination.display()
+        )
     })?;
     Ok(())
 }
@@ -122,20 +150,41 @@ fn build(root: &Path) -> Result<PathBuf> {
     let cargo = find_on_path("cargo")?;
     let flutter_root = env::var_os("FLUTTER_ROOT")
         .map(PathBuf::from)
-        .or_else(|| flutter.parent().and_then(Path::parent).map(Path::to_path_buf))
+        .or_else(|| {
+            flutter
+                .parent()
+                .and_then(Path::parent)
+                .map(Path::to_path_buf)
+        })
         .context("could not determine Flutter SDK root; set FLUTTER_ROOT")?;
 
-    run(flutter.as_os_str(), &[OsStr::new("pub"), OsStr::new("get")], root)?;
-    run(flutter.as_os_str(), &[OsStr::new("precache"), OsStr::new("--linux")], root)?;
+    run(
+        flutter.as_os_str(),
+        &[OsStr::new("pub"), OsStr::new("get")],
+        root,
+    )?;
+    run(
+        flutter.as_os_str(),
+        &[OsStr::new("precache"), OsStr::new("--linux")],
+        root,
+    )?;
 
     let workspace_manifest = root.join("Cargo.toml");
-    run(cargo.as_os_str(), &[
-        OsStr::new("build"),
-        OsStr::new("--profile"), OsStr::new("fullnative"),
-        OsStr::new("--manifest-path"), workspace_manifest.as_os_str(),
-        OsStr::new("--package"), OsStr::new("aqloss_rust_core"),
-        OsStr::new("--package"), OsStr::new("aqloss-linux-runner"),
-    ], root)?;
+    run(
+        cargo.as_os_str(),
+        &[
+            OsStr::new("build"),
+            OsStr::new("--profile"),
+            OsStr::new("fullnative"),
+            OsStr::new("--manifest-path"),
+            workspace_manifest.as_os_str(),
+            OsStr::new("--package"),
+            OsStr::new("aqloss_rust_core"),
+            OsStr::new("--package"),
+            OsStr::new("aqloss-linux-runner"),
+        ],
+        root,
+    )?;
 
     let flutter_output = root.join("build/aqloss_flutter/release");
     if flutter_output.exists() {
@@ -145,7 +194,10 @@ fn build(root: &Path) -> Result<PathBuf> {
     let output_arg = format!("--output={}", flutter_output.display());
     let dart_defines_arg = env::var("AQLOSS_CHANNEL").ok().map(|channel| {
         let define = format!("AQLOSS_CHANNEL={channel}");
-        format!("-dDartDefines={}", base64::engine::general_purpose::URL_SAFE.encode(define))
+        format!(
+            "-dDartDefines={}",
+            base64::engine::general_purpose::URL_SAFE.encode(define)
+        )
     });
     let mut assemble_args = vec![
         OsStr::new("assemble"),
@@ -172,7 +224,14 @@ fn build(root: &Path) -> Result<PathBuf> {
     let app_so = flutter_output.join("lib/libapp.so");
     let flutter_assets = flutter_output.join("flutter_assets");
 
-    for required in [&runner, &rust_core, &app_so, &flutter_assets, &engine, &icu_data] {
+    for required in [
+        &runner,
+        &rust_core,
+        &app_so,
+        &flutter_assets,
+        &engine,
+        &icu_data,
+    ] {
         if !required.exists() {
             bail!("expected build artifact is missing: {}", required.display());
         }
@@ -199,15 +258,21 @@ fn main() -> Result<()> {
     let root = project_root()?;
     let command = env::args().nth(1).unwrap_or_else(|| "run".to_owned());
     match command.as_str() {
-        "build" | "release" => { build(&root)?; }
+        "build" | "release" => {
+            build(&root)?;
+        }
         "run" => {
             let bundle = build(&root)?;
-            let status = Command::new(bundle.join(APP_BINARY)).current_dir(&bundle).status()?;
+            let status = Command::new(bundle.join(APP_BINARY))
+                .current_dir(&bundle)
+                .status()?;
             ensure_success(status, OsStr::new(APP_BINARY))?;
         }
         "clean" => {
             for target in [root.join("build/linux"), root.join("build/aqloss_flutter")] {
-                if target.exists() { fs::remove_dir_all(target)?; }
+                if target.exists() {
+                    fs::remove_dir_all(target)?;
+                }
             }
             println!("Removed Linux application bundles");
         }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:aqloss/plugins/plugin_api.dart';
 import 'package:aqloss/plugins/plugin_registry.dart';
 import 'package:aqloss/services/file_open_service.dart';
@@ -19,6 +20,7 @@ import 'package:aqloss/providers/accent_provider.dart';
 import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/providers/window_chrome_provider.dart';
 import 'package:aqloss/widgets/settings_watcher.dart';
+
 import 'screens/home_screen.dart';
 
 bool get _isLinux => Platform.isLinux;

@@ -32,7 +32,6 @@ const kFolderPickFailedMessage = 'folders.open_failed';
 
 const kAndroidFolderUnusableMessage = 'folders.android_unusable';
 
-
 const kNightlyBuildTitle = 'updates.nightly';
 
 const kNightlyBuildMessage = 'updates.nightly_body';

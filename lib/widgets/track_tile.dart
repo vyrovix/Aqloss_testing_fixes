@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,8 +49,7 @@ class TrackTile extends ConsumerWidget {
         ? cs.onSurface.withValues(alpha: 0.70)
         : aq.onSurface.withValues(alpha: 0.70);
 
-    final isDesktop =
-        Platform.isLinux;
+    final isDesktop = Platform.isLinux;
 
     final tileBody = _TileBody(
       track: track,

@@ -325,7 +325,6 @@ impl AudioOutput {
     pub fn set_paused(&self, paused: bool) {
         self.paused.store(paused, Ordering::SeqCst);
     }
-
 }
 
 impl Drop for AudioOutput {
@@ -401,9 +400,7 @@ fn suspend_pulse_sinks() {
     if PULSE_SUSPENDED.swap(true, Ordering::SeqCst) {
         return;
     }
-    crate::logger::info_output(
-        "suspending PipeWire/Pulse sinks so ALSA hw: can open exclusively",
-    );
+    crate::logger::info_output("suspending PipeWire/Pulse sinks so ALSA hw: can open exclusively");
     let listed = std::process::Command::new("pactl")
         .args(["list", "short", "sinks"])
         .stdin(std::process::Stdio::null())
@@ -517,10 +514,7 @@ fn audio_host() -> cpal::Host {
                 .and_then(|device| device.default_output_config().ok())
                 .is_some();
             if has_usable_output {
-                crate::logger::info_output(format!(
-                    "selected CPAL audio host: {}",
-                    host.id()
-                ));
+                crate::logger::info_output(format!("selected CPAL audio host: {}", host.id()));
                 return host;
             }
             crate::logger::warn_output(format!(
@@ -837,11 +831,7 @@ fn alsa_hw_rank(pcm: &str) -> u8 {
         .unwrap_or(pcm)
         .strip_prefix("hw:")
         .unwrap_or(pcm);
-    if let Some(card) = rest
-        .split(',')
-        .next()
-        .and_then(|s| s.strip_prefix("CARD="))
-    {
+    if let Some(card) = rest.split(',').next().and_then(|s| s.strip_prefix("CARD=")) {
         if card.parse::<u32>().is_err() {
             0
         } else {
@@ -905,10 +895,7 @@ mod alsa_hw_id_tests {
     fn parse_numeric_hw() {
         assert_eq!(parse_alsa_hw("hw:0,0"), Some((AlsaCard::Index(0), 0)));
         assert_eq!(parse_alsa_hw("hw:1"), Some((AlsaCard::Index(1), 0)));
-        assert_eq!(
-            parse_alsa_hw("alsa:hw:2,3"),
-            Some((AlsaCard::Index(2), 3))
-        );
+        assert_eq!(parse_alsa_hw("alsa:hw:2,3"), Some((AlsaCard::Index(2), 3)));
     }
 
     #[test]

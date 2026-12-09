@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/providers/library_nav_provider.dart';
 import 'package:aqloss/providers/player_provider.dart';
@@ -9,8 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/l10n/l10n.dart';
 
-bool get _isDesktop =>
-    Platform.isLinux;
+bool get _isDesktop => Platform.isLinux;
 
 Future<void> showTrackContextMenu({
   required BuildContext context,

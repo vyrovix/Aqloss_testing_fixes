@@ -24,9 +24,7 @@ void main(List<String> args) async {
 
   final executableDirectory = File(Platform.resolvedExecutable).parent;
   final rustLibrary = executableDirectory.path + '/lib/libaqloss_rust_core.so';
-  await AqlossCore.init(
-    externalLibrary: ExternalLibrary.open(rustLibrary),
-  );
+  await AqlossCore.init(externalLibrary: ExternalLibrary.open(rustLibrary));
   await Logger.init();
 
   runApp(

@@ -19,8 +19,7 @@ import 'package:aqloss/widgets/ui/ui_kit.dart';
 import 'package:aqloss/src/rust/api.dart' as backend;
 import 'package:aqloss/util/reduce_motion.dart';
 
-bool get _isDesktop =>
-    Platform.isLinux;
+bool get _isDesktop => Platform.isLinux;
 
 // Artist model
 class ArtistInfo {

@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
 import 'package:flutter/material.dart';
@@ -97,8 +98,7 @@ class _MiniPlayerBarState extends ConsumerState<MiniPlayerBar> {
       Future.microtask(() => _loadArt(track.path));
     }
 
-    final isDesktop =
-        Platform.isLinux;
+    final isDesktop = Platform.isLinux;
     final bar = isDesktop
         ? _DesktopBar(artBytes: _artBytes, player: player, onTap: widget.onTap)
         : _MobileBar(artBytes: _artBytes, player: player, onTap: widget.onTap);

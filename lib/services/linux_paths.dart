@@ -40,13 +40,17 @@ class AqlossPaths {
 
   static String get _dataHome {
     final configured = Platform.environment['XDG_DATA_HOME'];
-    if (configured != null && configured.isNotEmpty && p.isAbsolute(configured)) {
+    if (configured != null &&
+        configured.isNotEmpty &&
+        p.isAbsolute(configured)) {
       return configured;
     }
 
     final home = Platform.environment['HOME'];
     if (home == null || home.isEmpty) {
-      throw StateError('HOME is not set; cannot resolve the Aqloss data directory');
+      throw StateError(
+        'HOME is not set; cannot resolve the Aqloss data directory',
+      );
     }
     return p.join(home, '.local', 'share');
   }

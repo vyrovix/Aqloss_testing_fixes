@@ -747,9 +747,10 @@ class _NowPlayingDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: status == PlayerStatus.playing
             ? const Color(0xFF4ADE80).withValues(alpha: 0.85)
-            : Theme.of(context).extension<AqlossTokens>()?.onSurface.withValues(
-                    alpha: 0.20,
-                  ) ??
+            : Theme.of(context)
+                      .extension<AqlossTokens>()
+                      ?.onSurface
+                      .withValues(alpha: 0.20) ??
                   AqlossTokens.dark.onSurface.withValues(alpha: 0.20),
         shape: BoxShape.circle,
       ),

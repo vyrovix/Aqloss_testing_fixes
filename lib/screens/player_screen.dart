@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/providers/player_provider.dart';
@@ -743,9 +744,8 @@ class _FormatRow extends ConsumerWidget {
           if (isExclusive)
             _Badge(
               tr('player.bit_perfect'),
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.06),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.06),
               soft: soft,
             ),
         ],

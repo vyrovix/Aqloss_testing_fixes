@@ -26,10 +26,12 @@ class AqlossPreferences {
   static Future<AqlossPreferences> getInstance() {
     final current = _instance;
     if (current != null) return Future.value(current);
-    return _loading ??= _load().then((preferences) {
-      _instance = preferences;
-      return preferences;
-    }).whenComplete(() => _loading = null);
+    return _loading ??= _load()
+        .then((preferences) {
+          _instance = preferences;
+          return preferences;
+        })
+        .whenComplete(() => _loading = null);
   }
 
   static Future<AqlossPreferences> _load() async {
@@ -65,7 +67,9 @@ class AqlossPreferences {
     _loading = null;
     _instance = AqlossPreferences._(
       Map<String, Object>.fromEntries(
-        values.entries.map((entry) => MapEntry(entry.key, _copyValue(entry.value))),
+        values.entries.map(
+          (entry) => MapEntry(entry.key, _copyValue(entry.value)),
+        ),
       ),
       null,
     );
@@ -81,14 +85,16 @@ class AqlossPreferences {
     return null;
   }
 
-  static Object _copyValue(Object value) => value is List<String>
-      ? List<String>.from(value)
-      : value;
+  static Object _copyValue(Object value) =>
+      value is List<String> ? List<String>.from(value) : value;
 
-  String? getString(String key) => _values[key] is String ? _values[key] as String : null;
-  bool? getBool(String key) => _values[key] is bool ? _values[key] as bool : null;
+  String? getString(String key) =>
+      _values[key] is String ? _values[key] as String : null;
+  bool? getBool(String key) =>
+      _values[key] is bool ? _values[key] as bool : null;
   int? getInt(String key) => _values[key] is int ? _values[key] as int : null;
-  double? getDouble(String key) => _values[key] is double ? _values[key] as double : null;
+  double? getDouble(String key) =>
+      _values[key] is double ? _values[key] as double : null;
 
   List<String>? getStringList(String key) {
     final value = _values[key];
@@ -140,7 +146,8 @@ class AqlossPreferences {
     if (file == null) return;
 
     final snapshot = <String, Object>{
-      for (final entry in _values.entries) '$_prefix${entry.key}': _copyValue(entry.value),
+      for (final entry in _values.entries)
+        '$_prefix${entry.key}': _copyValue(entry.value),
     };
     final encoded = jsonEncode(snapshot);
     final nextWrite = _writeTail.then((_) async {

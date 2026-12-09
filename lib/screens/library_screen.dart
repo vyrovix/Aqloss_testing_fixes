@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:aqloss/l10n/l10n.dart';
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/widgets/shared/now_playing_header.dart';
@@ -670,8 +671,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
     final playerNotifier = ref.read(playerProvider.notifier);
     final playlists = ref.watch(playlistProvider);
     final playlistNotifier = ref.read(playlistProvider.notifier);
-    final isDesktop =
-        Platform.isLinux;
+    final isDesktop = Platform.isLinux;
 
     if (widget.viewMode == LibraryViewMode.grid) {
       return GridView.builder(

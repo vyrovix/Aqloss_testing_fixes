@@ -109,8 +109,14 @@ void main() {
       'playbackSpeed': double.infinity,
       'eqGains': [2, 'invalid', double.nan, 1e308],
       'eqUserPresets': [
-        {'name': 42, 'gains': [1]},
-        {'name': 'Valid preset', 'gains': ['invalid', double.infinity, 3]},
+        {
+          'name': 42,
+          'gains': [1],
+        },
+        {
+          'name': 'Valid preset',
+          'gains': ['invalid', double.infinity, 3],
+        },
       ],
       'shortcuts': {'search': 42, 7: 'Ctrl+K'},
       'showTitleBar': 1,

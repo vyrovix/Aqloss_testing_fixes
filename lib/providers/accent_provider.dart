@@ -78,7 +78,7 @@ Color? _dominantFromRgba(Uint8List rgba) {
       .toColor();
 }
 
-final accentColorProvider = StateProvider <Color?>((ref) => null);
+final accentColorProvider = StateProvider<Color?>((ref) => null);
 
 extension AccentX on WidgetRef {
   Color accentOrSurface(BuildContext context, {double alpha = 1.0}) {

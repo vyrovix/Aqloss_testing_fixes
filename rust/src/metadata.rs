@@ -248,8 +248,7 @@ pub fn scan_directory(dir: &str) -> Result<Vec<String>> {
     if !root.exists() {
         return Ok(Vec::new());
     }
-    std::fs::read_dir(root)
-        .map_err(|e| anyhow::anyhow!("cannot read {dir}: {e}"))?;
+    std::fs::read_dir(root).map_err(|e| anyhow::anyhow!("cannot read {dir}: {e}"))?;
 
     let mut paths = Vec::new();
     for entry in walkdir::WalkDir::new(dir)

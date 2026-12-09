@@ -29,15 +29,13 @@ T? enumByName<T extends Enum>(List<T> values, Object? raw) {
 
 String? _stringOrNull(Object? value) => value is String ? value : null;
 
-bool _boolOr(Object? value, bool fallback) =>
-    value is bool ? value : fallback;
+bool _boolOr(Object? value, bool fallback) => value is bool ? value : fallback;
 
 num? _finiteNumberOrNull(Object? value) =>
     value is num && value.isFinite ? value : null;
 
-double? _eqGainOrNull(Object? value) => _finiteNumberOrNull(value)
-    ?.clamp(kEqGainMin, kEqGainMax)
-    .toDouble();
+double? _eqGainOrNull(Object? value) =>
+    _finiteNumberOrNull(value)?.clamp(kEqGainMin, kEqGainMax).toDouble();
 
 int? _argbColorOrNull(Object? value) {
   final color = _finiteNumberOrNull(value);
@@ -160,11 +158,10 @@ SettingsState settingsFromJson(
     replayGainMode:
         enumByName(ReplayGainMode.values, json['replayGainMode']) ??
         ReplayGainMode.off,
-    replayGainPreamp: (_finiteNumberOrNull(json['replayGainPreamp'])
-                ?.toDouble() ??
-            0)
-        .clamp(-12, 12)
-        .toDouble(),
+    replayGainPreamp:
+        (_finiteNumberOrNull(json['replayGainPreamp'])?.toDouble() ?? 0)
+            .clamp(-12, 12)
+            .toDouble(),
     skipSilence: _boolOr(json['skipSilence'], false),
     playbackSpeed: clampPlaybackSpeed(
       _finiteNumberOrNull(json['playbackSpeed'])?.toDouble() ?? 1.0,

@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,12 +20,14 @@ import 'package:aqloss/widgets/shared/input_dialog.dart';
 import 'package:aqloss/widgets/sidebar/side_nav.dart';
 import 'package:aqloss/widgets/sidebar/title_bar.dart';
 import 'package:aqloss/widgets/playlist/playlist_detail_screen.dart';
+
 import 'album_screen.dart';
 import 'library_screen.dart';
 import 'player_screen.dart';
 import 'settings_screen.dart';
 import 'history_screen.dart';
 import 'artists_screen.dart';
+
 import 'package:aqloss/widgets/queue_panel.dart';
 import 'package:aqloss/widgets/global_search.dart';
 import 'package:aqloss/ui/m3/shell/m3_desktop_nav.dart';
@@ -67,7 +70,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _onWindowStateChanged() {
-    if (mounted) setState(() => _isFullscreen = LinuxWindowService.fullscreen.value);
+    if (mounted)
+      setState(() => _isFullscreen = LinuxWindowService.fullscreen.value);
   }
 
   Future<void> _loadSidebarPref() async {
@@ -576,9 +580,8 @@ class _MobileDrawer extends ConsumerWidget {
                         tr('playlists.empty'),
                         style: TextStyle(
                           fontSize: 13,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.6),
                         ),
                       ),
                     )

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:aqloss/util/logger.dart';
 import 'package:aqloss/models/track.dart';
 import 'package:aqloss/services/lastfm_service.dart';

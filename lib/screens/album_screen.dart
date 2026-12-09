@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/l10n/l10n.dart';
@@ -22,8 +23,7 @@ import 'package:aqloss/widgets/q_toast.dart';
 import 'package:aqloss/util/reduce_motion.dart';
 
 // Helpers
-bool get _isDesktop =>
-    Platform.isLinux;
+bool get _isDesktop => Platform.isLinux;
 
 bool _isCompactWidth(BuildContext context) =>
     MediaQuery.sizeOf(context).width < 600;
@@ -117,9 +117,8 @@ class _AlbumsScreenState extends ConsumerState<AlbumsScreen> {
     final albums = _groupAlbums(ref.read(libraryProvider).tracks);
     final album = _findAlbum(albums, req);
     if (album == null) return;
-    Navigator.of(
-      context,
-    ).push(_fadeRoute(context, _AlbumDetailScreen(album: album)));
+    Navigator.of(context)
+        .push(_fadeRoute(context, _AlbumDetailScreen(album: album)));
   }
 
   _Album? _findAlbum(List<_Album> albums, LibraryNavRequest req) {
@@ -159,19 +158,18 @@ class _AlbumsScreenState extends ConsumerState<AlbumsScreen> {
         : allAlbums
               .where(
                 (a) =>
-                    trMeta(
-                      a.name,
-                    ).toLowerCase().contains(_query.toLowerCase()) ||
-                    trMeta(
-                      a.artist,
-                    ).toLowerCase().contains(_query.toLowerCase()),
+                    trMeta(a.name)
+                        .toLowerCase()
+                        .contains(_query.toLowerCase()) ||
+                    trMeta(a.artist)
+                        .toLowerCase()
+                        .contains(_query.toLowerCase()),
               )
               .toList();
 
     void openAlbum(_Album album) {
-      Navigator.of(
-        context,
-      ).push(_fadeRoute(context, _AlbumDetailScreen(album: album)));
+      Navigator.of(context)
+          .push(_fadeRoute(context, _AlbumDetailScreen(album: album)));
     }
 
     void onAlbumSecondary(_Album album, TapDownDetails d) {
@@ -1678,9 +1676,8 @@ class _AlbumLoveBtnState extends ConsumerState<_AlbumLoveBtn>
               size: 13,
               color: widget.isLoved
                   ? const Color(0xFFFF6B8A)
-                  : Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.28),
+                  : Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.28),
             ),
           ),
         ),

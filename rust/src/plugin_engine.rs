@@ -25,10 +25,9 @@ fn configure_lua_limits(lua: &Lua) -> Result<Arc<AtomicU64>> {
     lua.set_hook(
         LuaHookTriggers::new().every_nth_instruction(PLUGIN_INSTRUCTION_INTERVAL),
         move |_, _| {
-            let used = hook_instructions.fetch_add(
-                PLUGIN_INSTRUCTION_INTERVAL as u64,
-                Ordering::Relaxed,
-            ) + PLUGIN_INSTRUCTION_INTERVAL as u64;
+            let used = hook_instructions
+                .fetch_add(PLUGIN_INSTRUCTION_INTERVAL as u64, Ordering::Relaxed)
+                + PLUGIN_INSTRUCTION_INTERVAL as u64;
             if used > PLUGIN_INSTRUCTION_LIMIT {
                 Err(LuaError::RuntimeError(
                     "plugin instruction limit exceeded".into(),
@@ -620,7 +619,9 @@ mod tests {
         let _instructions = configure_lua_limits(&lua).unwrap();
 
         let error = lua.load("while true do end").exec().unwrap_err();
-        assert!(error.to_string().contains("plugin instruction limit exceeded"));
+        assert!(error
+            .to_string()
+            .contains("plugin instruction limit exceeded"));
     }
 
     #[test]
@@ -654,9 +655,7 @@ mod tests {
             r#"{"id":"xyz.test.theme","name":"t","version":"1.0.0","author":"t","permissions":["theme"]}"#,
             "function on_load() aqloss.set_app_bar_color('#1A1A1A') end",
         );
-        with_engine(|e| e.load_plugin(&ok_dir))
-            .unwrap()
-            .unwrap();
+        with_engine(|e| e.load_plugin(&ok_dir)).unwrap().unwrap();
         assert_eq!(app_bar_color(), Some("#FF1A1A1A".into()));
 
         with_engine(|e| e.set_enabled("xyz.test.theme", false)).unwrap();
@@ -672,9 +671,7 @@ mod tests {
             r#"{"id":"xyz.test.theme.deny","name":"t","version":"1.0.0","author":"t","permissions":[]}"#,
             "function on_load() aqloss.set_app_bar_color('#FFFFFF') end",
         );
-        with_engine(|e| e.load_plugin(&deny_dir))
-            .unwrap()
-            .unwrap();
+        with_engine(|e| e.load_plugin(&deny_dir)).unwrap().unwrap();
         assert_eq!(app_bar_color(), None);
         with_engine(|e| e.unload_plugin("xyz.test.theme.deny")).unwrap();
 
