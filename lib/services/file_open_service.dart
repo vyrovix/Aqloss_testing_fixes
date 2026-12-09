@@ -4,11 +4,11 @@ import 'package:aqloss/plugins/plugin_io_service.dart';
 import 'package:aqloss/providers/plugin_provider.dart';
 import 'package:aqloss/services/playlist_io_service.dart';
 import 'package:aqloss/util/logger.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-typedef _FileOpenCallback = Future<void> Function(
+typedef FileOpenCallback = Future<void> Function(
   String path,
   BuildContext context,
 );
@@ -18,7 +18,7 @@ class FileOpenService {
   static final FileOpenService instance = FileOpenService._();
   static const _channel = MethodChannel('xyz.nokarin.aqloss/file_open');
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-  _FileOpenCallback? onPlaylist;
+  FileOpenCallback? onPlaylist;
 
   void init() {
     _channel.setMethodCallHandler(_handle);

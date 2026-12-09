@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/services/preferences_store.dart';
@@ -70,8 +70,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _onWindowStateChanged() {
-    if (mounted)
+    if (mounted) {
       setState(() => _isFullscreen = LinuxWindowService.fullscreen.value);
+    }
   }
 
   Future<void> _loadSidebarPref() async {

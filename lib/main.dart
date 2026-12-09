@@ -4,7 +4,7 @@ import 'package:aqloss/services/file_open_service.dart';
 import 'package:aqloss/services/linux_window_service.dart';
 import 'package:aqloss/src/rust/frb_generated.dart';
 import 'package:aqloss/util/logger.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:aqloss/services/preferences_store.dart';
@@ -23,7 +23,7 @@ void main(List<String> args) async {
   await LinuxWindowService.initialize();
 
   final executableDirectory = File(Platform.resolvedExecutable).parent;
-  final rustLibrary = executableDirectory.path + '/lib/libaqloss_rust_core.so';
+  final rustLibrary = '${executableDirectory.path}/lib/libaqloss_rust_core.so';
   await AqlossCore.init(externalLibrary: ExternalLibrary.open(rustLibrary));
   await Logger.init();
 

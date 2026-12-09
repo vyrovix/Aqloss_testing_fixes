@@ -131,7 +131,7 @@ SettingsState settingsFromJson(
       if (gainsRaw is! List) continue;
       final gains = <double>[
         for (final g in gainsRaw)
-          if (_eqGainOrNull(g) case final value?) value,
+          ?_eqGainOrNull(g),
       ];
       if (gains.isEmpty) continue;
       presets.add(EqPreset(name: name, gains: normalizeEqGains(gains)));
@@ -143,7 +143,7 @@ SettingsState settingsFromJson(
   final eqGains = <double>[
     if (gainsRaw is List)
       for (final g in gainsRaw)
-        if (_eqGainOrNull(g) case final value?) value,
+        ?_eqGainOrNull(g),
   ];
 
   return SettingsState(

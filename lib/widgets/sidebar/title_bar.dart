@@ -1,6 +1,6 @@
 import 'package:aqloss/plugins/plugin_theme.dart';
 import 'package:aqloss/theme/aqloss_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:aqloss/services/linux_window_service.dart';
 
 class CustomTitleBar extends StatelessWidget {

@@ -11,9 +11,12 @@ import 'package:aqloss/theme/standalone_theme.dart';
 import 'package:aqloss/theme/ui_framework.dart';
 import 'package:aqloss/util/reduce_motion.dart';
 import 'package:aqloss/l10n/l10n.dart';
-import 'package:flutter/material.dart' hide ThemeMode;
-import 'package:flutter/material.dart' as theme;
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show kCupertinoSupportedLanguages;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show kWidgetsSupportedLanguages;
+import 'package:material_ui/material_ui.dart' hide ThemeMode;
+import 'package:material_ui/material_ui.dart' as theme;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aqloss/providers/settings_provider.dart';
 import 'package:aqloss/providers/accent_provider.dart';
@@ -179,11 +182,7 @@ class _AqlossMaterialApp extends StatelessWidget {
       title: 'Aqloss',
       debugShowCheckedModeBanner: false,
       locale: _materialLocale(language),
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       themeMode: materialThemeMode,
       theme: lightTheme,
       darkTheme: darkTheme,

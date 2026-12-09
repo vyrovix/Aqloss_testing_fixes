@@ -161,7 +161,7 @@ class AqlossPreferences {
     // reporting the current operation's failure to its caller.
     _writeTail = nextWrite.then<void>(
       (_) {},
-      onError: (Object _, StackTrace __) {},
+      onError: (Object _, StackTrace _) {},
     );
     await nextWrite;
   }

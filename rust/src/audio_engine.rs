@@ -777,7 +777,7 @@ impl AudioEngine {
         wait_stopped(&stale_thread);
 
         let (producer, cap) = {
-            let mut e = arc.lock().unwrap();
+            let e = arc.lock().unwrap();
             if e.decoder.is_none() {
                 logger::warn_audio("play() called with no track loaded");
                 return Err(anyhow!("No track loaded"));
@@ -906,7 +906,7 @@ impl AudioEngine {
         if let Err(err) = dec.lock().unwrap().seek(position_secs) {
             // A failed seek must release the decoder and output from the seek
             // state so playback can continue from the decoder's current position.
-            let mut e = arc.lock().unwrap();
+            let e = arc.lock().unwrap();
             e.flags.seek_pending.store(false, Ordering::SeqCst);
             e.output.stop_drain();
             if was_playing {
@@ -1100,7 +1100,6 @@ fn decode_loop(
     let mut leading_silent = 0usize;
     let mut leading_done = false;
     let mut fade_in_dec: Option<Arc<Mutex<Decoder>>> = None;
-    let mut fade_in_ch = out_ch;
     let mut crossfade_ramp = 0usize;
     let mut crossfade_total_frames = 0usize;
     let mut underrun_count = 0u32;
@@ -1228,7 +1227,6 @@ fn decode_loop(
                                 let n = next_dec.lock().unwrap();
                                 (n.channels().max(1), n.sample_rate().max(1))
                             };
-                            fade_in_ch = fade_ch;
                             let dst =
                                 playback_dst_rate(out_sr as u32, dsp.playback_speed, is_exclusive);
                             if ensure_resampler(&next_resampler, fade_rate, dst, fade_ch).is_err() {
@@ -1245,7 +1243,7 @@ fn decode_loop(
                             };
                             let next_pcm: &[f32] =
                                 if use_nrs { &next_resampled } else { &next_raw };
-                            adapt_channels_into(next_pcm, fade_in_ch, out_ch, &mut next_work);
+                            adapt_channels_into(next_pcm, fade_ch, out_ch, &mut next_work);
                             let total = crossfade_total_frames;
                             let pos = total - crossfade_ramp;
                             let frames = work.len() / out_ch as usize;

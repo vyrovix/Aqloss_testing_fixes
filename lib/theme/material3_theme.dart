@@ -1,5 +1,5 @@
 import 'package:aqloss/theme/aqloss_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 ThemeData buildMaterial3Theme({
   required Brightness brightness,
@@ -192,6 +192,9 @@ ThemeData buildMaterial3Theme({
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
+    // Retain the 2024 Material 3 slider appearance until the API replacement
+    // for this opt-in is available.
+    // ignore: deprecated_member_use
     sliderTheme: const SliderThemeData(year2023: false),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -240,6 +243,9 @@ ThemeData buildMaterial3Theme({
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       selectedColor: scheme.secondaryContainer,
     ),
+    // Retain the 2024 Material 3 progress indicator appearance until the API
+    // replacement for this opt-in is available.
+    // ignore: deprecated_member_use
     progressIndicatorTheme: const ProgressIndicatorThemeData(year2023: false),
     popupMenuTheme: PopupMenuThemeData(
       color: scheme.surfaceContainerHigh,
