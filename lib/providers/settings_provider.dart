@@ -458,7 +458,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       language: p.getString(_kLanguage) ?? '',
       loaded: true,
     );
-    GpuPref.write(state.hardwareAcceleration);
+    await GpuPref.write(state.hardwareAcceleration);
   }
 
   Future<void> _save() async {
@@ -822,10 +822,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     _save();
   }
 
-  void toggleHardwareAcceleration() {
+  Future<void> toggleHardwareAcceleration() async {
     state = state.copyWith(hardwareAcceleration: !state.hardwareAcceleration);
-    _save();
-    GpuPref.write(state.hardwareAcceleration);
+    await _save();
+    await GpuPref.write(state.hardwareAcceleration);
   }
 
   void toggleCloseToTray() {
@@ -846,7 +846,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> applyBackup(SettingsState next) async {
     state = next.copyWith(loaded: true);
     await _save();
-    GpuPref.write(state.hardwareAcceleration);
+    await GpuPref.write(state.hardwareAcceleration);
   }
 }
 

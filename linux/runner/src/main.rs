@@ -840,6 +840,13 @@ fn escape_xml(value: &str) -> String {
         .replace('>', "&gt;")
 }
 
+fn renderer_from_hw_accel_preference(preference: Option<&str>) -> &'static str {
+    match preference.map(str::trim) {
+        Some("0") => "software",
+        _ => "opengl",
+    }
+}
+
 fn apply_hw_accel_pref() {
     let data_home = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
@@ -849,20 +856,33 @@ fn apply_hw_accel_pref() {
                 .map(PathBuf::from)
                 .map(|home| home.join(".local/share"))
         });
-    let Some(data_home) = data_home else {
-        return;
-    };
-    let preference = data_home.join(APP_ID).join("hw_accel");
-    if fs::read(preference)
-        .ok()
-        .and_then(|bytes| bytes.first().copied())
-        == Some(b'0')
-    {
-        // Flutter reads these switches while its engine is initialized. The
-        // preference is primarily useful to debug/profile launches, matching
-        // the behavior of the former GTK runner.
-        std::env::set_var("FLUTTER_ENGINE_SWITCHES", "1");
-        std::env::set_var("FLUTTER_ENGINE_SWITCH_1", "enable-software-rendering");
+    let preference = data_home.map(|path| path.join(APP_ID).join("hw_accel"));
+    let stored_value = preference
+        .and_then(|path| fs::read_to_string(path).ok());
+    let renderer = renderer_from_hw_accel_preference(stored_value.as_deref());
+
+    // FLUTTER_ENGINE_SWITCHES is only parsed by Flutter debug/profile engines.
+    // The Linux embedder reads FLUTTER_LINUX_RENDERER in all build modes, so
+    // use its renderer selector for release builds as well.
+    std::env::set_var("FLUTTER_LINUX_RENDERER", renderer);
+    eprintln!("Aqloss: using Flutter {renderer} renderer");
+}
+
+#[cfg(test)]
+mod renderer_preference_tests {
+    use super::renderer_from_hw_accel_preference;
+
+    #[test]
+    fn disabled_hardware_acceleration_selects_software_renderer() {
+        assert_eq!(renderer_from_hw_accel_preference(Some("0\n")), "software");
+        assert_eq!(renderer_from_hw_accel_preference(Some(" 0 ")), "software");
+    }
+
+    #[test]
+    fn enabled_or_missing_hardware_acceleration_selects_opengl() {
+        assert_eq!(renderer_from_hw_accel_preference(Some("1\n")), "opengl");
+        assert_eq!(renderer_from_hw_accel_preference(None), "opengl");
+        assert_eq!(renderer_from_hw_accel_preference(Some("invalid")), "opengl");
     }
 }
 

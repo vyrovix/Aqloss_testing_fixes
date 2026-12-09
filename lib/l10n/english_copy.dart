@@ -325,7 +325,7 @@ const kEnglishCopy = <String, String>{
   'display.dynamic_sub':
       'Use system wallpaper colours (Android 12+, Windows 11, GNOME).',
   'display.gpu': 'Hardware acceleration',
-  'display.gpu_sub': 'GPU rendering for the interface. Turn off if the UI glitches or looks jagged; restart Aqloss after changing.',
+  'display.gpu_sub': 'OpenGL rendering for the interface. Turn off to use Flutter’s software renderer if the UI flickers; restart Aqloss after changing.',
   'display.motion': 'Reduce motion',
   'display.motion_sub': 'Skip waves, toasts, page motion, and the loading spinner. Also follows the system reduce-motion setting.',
   'display.title_bar': 'Show title bar',
