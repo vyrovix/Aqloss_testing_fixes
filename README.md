@@ -1,3 +1,6 @@
+## This is not the official repository. Please visit https://github.com/nokarin-dev/Aqloss
+Here i test dumb changes, some/most with AI. Don't use this repo. It's designed for testing purposes only.
+
 ![Aqloss Banner](assets/banner/github_banner.png)
 
 <div align="center">
