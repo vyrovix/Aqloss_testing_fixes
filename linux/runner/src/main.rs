@@ -99,6 +99,7 @@ impl FlutterApi {
             dart_project_new: symbol!("fl_dart_project_new", unsafe extern "C" fn() -> *mut FlDartProject),
             dart_project_set_enable_impeller: symbol!("fl_dart_project_set_enable_impeller", unsafe extern "C" fn(*mut FlDartProject, i32)),
             view_new: symbol!("fl_view_new", unsafe extern "C" fn(*mut FlDartProject) -> *mut FlView),
+            view_set_background_color: symbol!("fl_view_set_background_color", unsafe extern "C" fn(*mut FlView, *const GdkRgba)),
             registry_get_registrar: symbol!("fl_plugin_registry_get_registrar_for_plugin", unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut FlPluginRegistrar),
             registrar_get_messenger: symbol!("fl_plugin_registrar_get_messenger", unsafe extern "C" fn(*mut FlPluginRegistrar) -> *mut FlBinaryMessenger),
             standard_method_codec_new: symbol!("fl_standard_method_codec_new", unsafe extern "C" fn() -> *mut FlMethodCodec),
@@ -265,7 +266,7 @@ unsafe extern "C" fn method_call_handler(
         }
         ChannelKind::Chrome => {
             let result = if method.as_ref() == "getFlush" {
-                Some((state.api.value_new_bool)(i32::from(state.window.is_maximized() || state.window.is_fullscreen())))
+                Some((state.api.value_new_bool)(i32::from(state.window.is_maximized() || is_fullscreen(&state.window))))
             } else { None };
             respond(state.api, call, result);
         }
@@ -367,7 +368,7 @@ unsafe fn choose_file(
         for extension in extensions {
             filter.add_pattern(&format!("*.{}", extension.trim_start_matches('.')));
         }
-        dialog.add_filter(&filter);
+        dialog.add_filter(filter);
     }
 
     let selected = if dialog.run() == gtk::ResponseType::Accept { dialog.filename() } else { None };
@@ -383,6 +384,13 @@ unsafe fn choose_file(
 fn emit_bool(state: &Rc<RefCell<RunnerState>>, channel: *mut FlMethodChannel, method: &str, value: bool) {
     let state = state.borrow();
     unsafe { state.api.invoke_bool(channel, method, value); }
+}
+
+fn is_fullscreen(window: &gtk::ApplicationWindow) -> bool {
+    window
+        .window()
+        .map(|gdk_window| gdk_window.state().contains(gdk::WindowState::FULLSCREEN))
+        .unwrap_or(false)
 }
 
 fn create_window(
@@ -455,28 +463,28 @@ fn create_window(
     let click_state = Rc::clone(&state);
     window.add_events(gdk::EventMask::BUTTON_PRESS_MASK);
     window.connect_button_press_event(move |_, event| {
-        if event.button() == Some(1) {
+        if event.button() == 1 {
             if let Some((x, y)) = event.root_coords() {
                 click_state.borrow_mut().last_press = (x as i32, y as i32, event.time());
             }
         }
-        gtk::Inhibit(false)
+        false.into()
     });
 
     let state_for_delete = Rc::clone(&state);
     window.connect_delete_event(move |_, _| {
         let mut state = state_for_delete.borrow_mut();
-        if state.close_allowed { return gtk::Inhibit(false); }
+        if state.close_allowed { return glib::Propagation::Proceed; }
         unsafe { state.api.invoke_string(state.window_channel, "onCloseRequested", ""); }
-        gtk::Inhibit(true)
+        glib::Propagation::Stop
     });
 
     let state_for_resize = Rc::clone(&state);
     window.connect_configure_event(move |window, _| {
-        let flush = window.is_maximized() || window.is_fullscreen();
+        let flush = window.is_maximized() || is_fullscreen(window);
         let channel = state_for_resize.borrow().chrome_channel;
         emit_bool(&state_for_resize, channel, "setFlush", flush);
-        gtk::Inhibit(false)
+        false
     });
 
     let state_for_window = Rc::clone(&state);
@@ -485,21 +493,21 @@ fn create_window(
         let maximized = window.is_maximized();
         unsafe {
             state.api.invoke_bool(state.window_channel, if maximized { "onMaximize" } else { "onUnmaximize" }, maximized);
-            state.api.invoke_bool(state.chrome_channel, "setFlush", maximized || window.is_fullscreen());
+            state.api.invoke_bool(state.chrome_channel, "setFlush", maximized || is_fullscreen(window));
         }
-        gtk::Inhibit(false)
+        glib::Propagation::Proceed
     });
 
     let state_for_focus = Rc::clone(&state);
     window.connect_focus_in_event(move |_, _| {
         let state = state_for_focus.borrow();
         unsafe { state.api.invoke_string(state.window_channel, "onFocus", ""); }
-        gtk::Inhibit(false)
+        glib::Propagation::Proceed
     });
 
     window.show_all();
     window.present();
-    emit_bool(&state, chrome_channel, "setFlush", window.is_maximized() || window.is_fullscreen());
+    emit_bool(&state, chrome_channel, "setFlush", window.is_maximized() || is_fullscreen(&window));
 
     let queued = std::mem::take(&mut *pending_files.borrow_mut());
     for path in queued { send_open_file(&state, &path); }
@@ -601,7 +609,7 @@ fn main() -> Result<()> {
     let executable = std::env::current_exe().context("cannot resolve executable path")?;
     let executable_dir = executable.parent().context("executable has no parent directory")?;
     let engine_path = find_engine_library(executable_dir)?;
-    let api = Box::leak(Box::new(unsafe { FlutterApi::load(&engine_path)? }));
+    let api: &'static FlutterApi = Box::leak(Box::new(unsafe { FlutterApi::load(&engine_path)? }));
 
     let application = gtk::Application::new(Some(APP_ID), gio::ApplicationFlags::HANDLES_OPEN);
     let state_slot: Rc<RefCell<Option<Rc<RefCell<RunnerState>>>>> = Rc::new(RefCell::new(None));
