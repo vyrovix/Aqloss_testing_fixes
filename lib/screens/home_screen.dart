@@ -25,7 +25,6 @@ import 'player_screen.dart';
 import 'settings_screen.dart';
 import 'history_screen.dart';
 import 'artists_screen.dart';
-import 'package:aqloss/widgets/mini_player_window.dart';
 import 'package:aqloss/widgets/queue_panel.dart';
 import 'package:aqloss/widgets/global_search.dart';
 import 'package:aqloss/ui/m3/shell/m3_desktop_nav.dart';
@@ -42,7 +41,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _route = 0;
-  bool _isMaximized = false;
+  bool _isFullscreen = false;
   bool _sidebarCollapsed = false;
 
   bool get _isDesktop => Platform.isLinux;
@@ -51,8 +50,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     if (_isDesktop) {
-      LinuxWindowService.maximized.addListener(_onWindowStateChanged);
-      _isMaximized = LinuxWindowService.maximized.value;
+      LinuxWindowService.fullscreen.addListener(_onWindowStateChanged);
+      _isFullscreen = LinuxWindowService.fullscreen.value;
     }
     _loadSidebarPref();
     HardwareKeyboard.instance.addHandler(_globalKeyHandler);
@@ -62,13 +61,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_globalKeyHandler);
     if (_isDesktop) {
-      LinuxWindowService.maximized.removeListener(_onWindowStateChanged);
+      LinuxWindowService.fullscreen.removeListener(_onWindowStateChanged);
     }
     super.dispose();
   }
 
   void _onWindowStateChanged() {
-    if (mounted) setState(() => _isMaximized = LinuxWindowService.maximized.value);
+    if (mounted) setState(() => _isFullscreen = LinuxWindowService.fullscreen.value);
   }
 
   Future<void> _loadSidebarPref() async {
@@ -151,7 +150,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       case ShortcutAction.search:
         globalSearchKey.currentState?.show();
       case ShortcutAction.miniPlayer:
-        MiniPlayerWindow.toggle(context);
+        // Reserved for the legacy shortcut index; Linux has no multi-window host.
+        break;
       case ShortcutAction.navPlayer:
         setState(() => _route = 0);
       case ShortcutAction.navLibrary:
@@ -313,7 +313,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     linux: Platform.isLinux,
                     showTitleBar: settings.showTitleBar,
                   ))
-                CustomTitleBar(isMaximized: _isMaximized),
+                CustomTitleBar(isFullscreen: _isFullscreen),
               Expanded(
                 child: GlobalSearchOverlay(
                   key: globalSearchKey,

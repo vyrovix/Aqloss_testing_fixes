@@ -71,7 +71,7 @@ class AqlossCore
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
         stem: 'aqloss_rust_core',
-        ioDirectory: 'rust/target/release/',
+        ioDirectory: 'target/fullnative/',
         webPrefix: 'pkg/',
         wasmBindgenName: 'wasm_bindgen',
       );

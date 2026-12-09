@@ -34,10 +34,7 @@ runs:
     - name: Rust cache
       uses: Swatinem/rust-cache@v2
       with:
-        workspaces: |
-          rust -> target
-          linux/runner -> target
-          tools/aqloss-build -> target
+        workspaces: . -> target
 
     - name: Get Flutter dependencies
       shell: bash

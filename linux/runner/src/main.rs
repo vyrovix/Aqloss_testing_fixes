@@ -189,6 +189,7 @@ struct RunnerState {
     file_open_ready: bool,
     pending_open_files: Vec<PathBuf>,
     close_allowed: bool,
+    fullscreen_requested: bool,
     last_press: (i32, i32, u32),
 }
 
@@ -208,87 +209,140 @@ unsafe extern "C" fn method_call_handler(
     call: *mut FlMethodCall,
     user_data: *mut c_void,
 ) {
-    if user_data.is_null() || call.is_null() { return; }
+    if user_data.is_null() || call.is_null() {
+        return;
+    }
+
     let handler = &*(user_data as *const HandlerData);
-    let Some(shared_state) = handler.state.upgrade() else { return; };
-    let (api, picker_window) = {
-        let state = shared_state.borrow();
-        (state.api, state.window.clone())
+    let Some(shared_state) = handler.state.upgrade() else {
+        return;
     };
+    let (api, window, window_channel, chrome_channel, file_open_channel) = {
+        let state = shared_state.borrow();
+        (
+            state.api,
+            state.window.clone(),
+            state.window_channel,
+            state.chrome_channel,
+            state.file_open_channel,
+        )
+    };
+
     let name_ptr = (api.method_call_get_name)(call);
-    if name_ptr.is_null() { return; }
+    if name_ptr.is_null() {
+        return;
+    }
     let method = CStr::from_ptr(name_ptr).to_string_lossy();
     let args = (api.method_call_get_args)(call);
 
     // GTK's synchronous FileChooserDialog::run() starts a nested GLib event
     // loop. Do not hold the RefCell borrow while it is open: window/focus
-    // signals can be dispatched by that nested loop and also borrow state.
+    // signals can be dispatched by that nested loop and borrow the runner state.
     if let ChannelKind::FilePicker = handler.kind {
         let result = match method.as_ref() {
-            "pickFile" => choose_file(&picker_window, args, api, false),
-            "saveFile" => choose_file(&picker_window, args, api, true),
+            "pickFile" => choose_file(&window, args, api, false),
+            "saveFile" => choose_file(&window, args, api, true),
             _ => None,
         };
         respond(api, call, result);
         return;
     }
 
-    let mut state = shared_state.borrow_mut();
-    match handler.kind {
-        ChannelKind::Window => {
-            let result = match method.as_ref() {
-                "isMaximized" => Some((state.api.value_new_bool)(i32::from(state.window.is_maximized()))),
-                "startDragging" => {
-                    let (x, y, time) = state.last_press;
-                    state.window.begin_move_drag(1, x, y, time);
-                    Some((state.api.value_new_null)())
+    let result = match handler.kind {
+        ChannelKind::Window => match method.as_ref() {
+            "isFullscreen" => Some((api.value_new_bool)(i32::from({
+                let state = shared_state.borrow();
+                state.fullscreen_requested || is_fullscreen(&window)
+            }))),
+            "toggleFullscreen" => {
+                let currently_fullscreen = {
+                    let state = shared_state.borrow();
+                    state.fullscreen_requested || is_fullscreen(&window)
+                };
+                let fullscreen = !currently_fullscreen;
+                shared_state.borrow_mut().fullscreen_requested = fullscreen;
+                if fullscreen {
+                    // Ask Flutter to remove the rounded-window inset first. The
+                    // matching chrome-channel acknowledgement enters fullscreen
+                    // only after Flutter has painted the edge-to-edge layout.
+                    api.invoke_bool(chrome_channel, "setFlush", true);
+                } else {
+                    // If the request was cancelled before Flutter acknowledged
+                    // the layout change, GTK may never emit a state event. Reset
+                    // the inset explicitly in that case.
+                    if !is_fullscreen(&window) {
+                        api.invoke_bool(chrome_channel, "setFlush", false);
+                    }
+                    // Otherwise keep the inset disabled until GTK confirms exit.
+                    window.unfullscreen();
                 }
-                "maximize" => { state.window.maximize(); Some((state.api.value_new_null)()) }
-                "unmaximize" => { state.window.unmaximize(); Some((state.api.value_new_null)()) }
-                "minimize" => { state.window.iconify(); Some((state.api.value_new_null)()) }
-                "requestClose" | "close" => {
-                    state.api.invoke_string(state.window_channel, "onCloseRequested", "");
-                    Some((state.api.value_new_null)())
+                Some((api.value_new_null)())
+            }
+            "startDragging" => {
+                let (x, y, time) = shared_state.borrow().last_press;
+                window.begin_move_drag(1, x, y, time);
+                Some((api.value_new_null)())
+            }
+            "minimize" => {
+                window.iconify();
+                Some((api.value_new_null)())
+            }
+            "requestClose" | "close" => {
+                api.invoke_string(window_channel, "onCloseRequested", "");
+                Some((api.value_new_null)())
+            }
+            "allowClose" | "destroy" => {
+                shared_state.borrow_mut().close_allowed = true;
+                // Finish the method-channel response before destroying the
+                // Flutter view and its registered channels.
+                glib::idle_add_local_once(move || window.close());
+                Some((api.value_new_null)())
+            }
+            "show" | "focus" => {
+                window.show_all();
+                window.present();
+                Some((api.value_new_null)())
+            }
+            "hide" => {
+                window.hide();
+                Some((api.value_new_null)())
+            }
+            _ => None,
+        },
+        ChannelKind::Chrome => match method.as_ref() {
+            "getFlush" => Some((api.value_new_bool)(i32::from(is_edge_to_edge(&window)))),
+            "fullscreenLayoutReady" => {
+                let should_enter_fullscreen = {
+                    let state = shared_state.borrow();
+                    state.fullscreen_requested && !is_fullscreen(&window)
+                };
+                if should_enter_fullscreen {
+                    window.fullscreen();
                 }
-                "allowClose" | "destroy" => {
-                    state.close_allowed = true;
-                    let window = state.window.clone();
-                    // Finish the method-channel response before destroying the
-                    // Flutter view and its registered channels.
-                    glib::idle_add_local_once(move || window.close());
-                    Some((state.api.value_new_null)())
-                }
-                "show" | "focus" => { state.window.show_all(); state.window.present(); Some((state.api.value_new_null)()) }
-                "hide" => { state.window.hide(); Some((state.api.value_new_null)()) }
-                _ => None,
-            };
-            respond(state.api, call, result);
-        }
-        ChannelKind::Chrome => {
-            let result = if method.as_ref() == "getFlush" {
-                Some((state.api.value_new_bool)(i32::from(state.window.is_maximized() || is_fullscreen(&state.window))))
-            } else { None };
-            respond(state.api, call, result);
-        }
+                Some((api.value_new_null)())
+            }
+            _ => None,
+        },
         ChannelKind::OutboundOnly => {
             let pending = if method.as_ref() == "ready" {
+                let mut state = shared_state.borrow_mut();
                 state.file_open_ready = true;
                 std::mem::take(&mut state.pending_open_files)
             } else {
                 Vec::new()
             };
-            let api = state.api;
-            let channel = state.file_open_channel;
             respond(api, call, Some((api.value_new_null)()));
-            drop(state);
             for path in pending {
                 if let Some(path) = path.to_str() {
-                    api.invoke_string(channel, "openFile", path);
+                    api.invoke_string(file_open_channel, "openFile", path);
                 }
             }
+            return;
         }
-        ChannelKind::FilePicker => unreachable!("file picker is handled before borrowing runner state"),
-    }
+        ChannelKind::FilePicker => unreachable!("file picker is handled before the match"),
+    };
+
+    respond(api, call, result);
 }
 
 unsafe fn respond(api: &'static FlutterApi, call: *mut FlMethodCall, value: Option<*mut FlValue>) {
@@ -382,8 +436,8 @@ unsafe fn choose_file(
 }
 
 fn emit_bool(state: &Rc<RefCell<RunnerState>>, channel: *mut FlMethodChannel, method: &str, value: bool) {
-    let state = state.borrow();
-    unsafe { state.api.invoke_bool(channel, method, value); }
+    let api = state.borrow().api;
+    unsafe { api.invoke_bool(channel, method, value); }
 }
 
 fn is_fullscreen(window: &gtk::ApplicationWindow) -> bool {
@@ -391,6 +445,10 @@ fn is_fullscreen(window: &gtk::ApplicationWindow) -> bool {
         .window()
         .map(|gdk_window| gdk_window.state().contains(gdk::WindowState::FULLSCREEN))
         .unwrap_or(false)
+}
+
+fn is_edge_to_edge(window: &gtk::ApplicationWindow) -> bool {
+    window.is_maximized() || is_fullscreen(window)
 }
 
 fn create_window(
@@ -442,6 +500,7 @@ fn create_window(
         file_open_ready: false,
         pending_open_files: Vec::new(),
         close_allowed: false,
+        fullscreen_requested: false,
         last_press: (0, 0, 0),
     }));
 
@@ -481,33 +540,46 @@ fn create_window(
 
     let state_for_resize = Rc::clone(&state);
     window.connect_configure_event(move |window, _| {
-        let flush = window.is_maximized() || is_fullscreen(window);
-        let channel = state_for_resize.borrow().chrome_channel;
+        let state = state_for_resize.borrow();
+        let flush = state.fullscreen_requested || is_edge_to_edge(window);
+        let channel = state.chrome_channel;
+        drop(state);
         emit_bool(&state_for_resize, channel, "setFlush", flush);
         false
     });
 
     let state_for_window = Rc::clone(&state);
-    window.connect_window_state_event(move |window, _| {
-        let mut state = state_for_window.borrow_mut();
-        let maximized = window.is_maximized();
+    window.connect_window_state_event(move |_window, event| {
+        let new_state = event.new_window_state();
+        let fullscreen = new_state.contains(gdk::WindowState::FULLSCREEN);
+        let edge_to_edge = fullscreen || new_state.contains(gdk::WindowState::MAXIMIZED);
+        let (api, window_channel, chrome_channel) = {
+            let mut state = state_for_window.borrow_mut();
+            state.fullscreen_requested = fullscreen;
+            (state.api, state.window_channel, state.chrome_channel)
+        };
         unsafe {
-            state.api.invoke_bool(state.window_channel, if maximized { "onMaximize" } else { "onUnmaximize" }, maximized);
-            state.api.invoke_bool(state.chrome_channel, "setFlush", maximized || is_fullscreen(window));
+            api.invoke_bool(window_channel, "onFullscreenChanged", fullscreen);
+            api.invoke_bool(chrome_channel, "setFlush", edge_to_edge);
         }
         glib::Propagation::Proceed
     });
 
     let state_for_focus = Rc::clone(&state);
     window.connect_focus_in_event(move |_, _| {
-        let state = state_for_focus.borrow();
-        unsafe { state.api.invoke_string(state.window_channel, "onFocus", ""); }
+        let (api, channel) = {
+            let state = state_for_focus.borrow();
+            (state.api, state.window_channel)
+        };
+        unsafe { api.invoke_string(channel, "onFocus", ""); }
         glib::Propagation::Proceed
     });
 
     window.show_all();
     window.present();
-    emit_bool(&state, chrome_channel, "setFlush", window.is_maximized() || is_fullscreen(&window));
+    let initial_edge_to_edge = is_edge_to_edge(&window);
+    state.borrow_mut().fullscreen_requested = is_fullscreen(&window);
+    emit_bool(&state, chrome_channel, "setFlush", initial_edge_to_edge);
 
     let queued = std::mem::take(&mut *pending_files.borrow_mut());
     for path in queued { send_open_file(&state, &path); }
@@ -534,7 +606,7 @@ fn find_engine_library(executable_dir: &std::path::Path) -> Result<PathBuf> {
     let from_env = std::env::var_os("AQLOSS_FLUTTER_ENGINE")
         .map(PathBuf::from)
         .filter(|path| path.is_file());
-    from_env.context("libflutter_linux_gtk.so is missing from the bundle; run `cargo run --manifest-path tools/aqloss-build/Cargo.toml -- release`")
+    from_env.context("libflutter_linux_gtk.so is missing from the bundle; run `cargo run --release -- build`")
 }
 
 fn escape_xml(value: &str) -> String {
@@ -607,7 +679,10 @@ fn main() -> Result<()> {
     unsafe { glib::ffi::g_set_prgname(program_name.as_ptr()); }
     gtk::init().context("GTK initialization failed")?;
     let executable = std::env::current_exe().context("cannot resolve executable path")?;
+    let executable = fs::canonicalize(&executable).unwrap_or(executable);
     let executable_dir = executable.parent().context("executable has no parent directory")?;
+    std::env::set_current_dir(executable_dir)
+        .with_context(|| format!("could not switch to application bundle {}", executable_dir.display()))?;
     let engine_path = find_engine_library(executable_dir)?;
     let api: &'static FlutterApi = Box::leak(Box::new(unsafe { FlutterApi::load(&engine_path)? }));
 

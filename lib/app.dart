@@ -19,7 +19,6 @@ import 'package:aqloss/providers/accent_provider.dart';
 import 'package:aqloss/providers/player_provider.dart';
 import 'package:aqloss/providers/window_chrome_provider.dart';
 import 'package:aqloss/widgets/settings_watcher.dart';
-import 'package:aqloss/widgets/mini_player_window.dart';
 import 'screens/home_screen.dart';
 
 bool get _isLinux => Platform.isLinux;
@@ -33,12 +32,12 @@ class AqlossApp extends ConsumerStatefulWidget {
 
 class _AqlossAppState extends ConsumerState<AqlossApp>
     with WidgetsBindingObserver {
-  bool _isMaximize = false;
+  bool _isFullscreen = false;
   bool _closing = false;
 
-  void _onMaximizedChanged() {
+  void _onFullscreenChanged() {
     if (!mounted) return;
-    setState(() => _isMaximize = LinuxWindowService.maximized.value);
+    setState(() => _isFullscreen = LinuxWindowService.fullscreen.value);
   }
 
   @override
@@ -49,8 +48,8 @@ class _AqlossAppState extends ConsumerState<AqlossApp>
     LinuxWindowService.onFocus = () {
       PluginRegistry.instance.dispatchAppForeground(const AppForegroundEvent());
     };
-    LinuxWindowService.maximized.addListener(_onMaximizedChanged);
-    _isMaximize = LinuxWindowService.maximized.value;
+    LinuxWindowService.fullscreen.addListener(_onFullscreenChanged);
+    _isFullscreen = LinuxWindowService.fullscreen.value;
     if (_isLinux) {
       bindWindowChromeChannel((flush) {
         if (!mounted) return;
@@ -63,7 +62,7 @@ class _AqlossAppState extends ConsumerState<AqlossApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    LinuxWindowService.maximized.removeListener(_onMaximizedChanged);
+    LinuxWindowService.fullscreen.removeListener(_onFullscreenChanged);
     LinuxWindowService.onCloseRequested = null;
     LinuxWindowService.onFocus = null;
     super.dispose();
@@ -111,7 +110,7 @@ class _AqlossAppState extends ConsumerState<AqlossApp>
     final navKey = FileOpenService.instance.navigatorKey;
 
     final linuxFlush =
-        _isLinux && (ref.watch(windowFlushProvider) || _isMaximize);
+        _isLinux && (ref.watch(windowFlushProvider) || _isFullscreen);
     final isWindowedLinux = _isLinux && !linuxFlush;
 
     Color? accent;
@@ -235,9 +234,7 @@ class _AqlossMaterialApp extends StatelessWidget {
           child: Material(color: Colors.transparent, child: content),
         );
       },
-      home: const MiniPlayerOverlay(
-        child: SettingsWatcher(child: HomeScreen()),
-      ),
+      home: const SettingsWatcher(child: HomeScreen()),
     );
   }
 }

@@ -68,18 +68,5 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell_PropertiesSystem",
 ]}
 
-[patch.crates-io]
-symphonia-bundle-flac = { path = "vendor/symphonia-bundle-flac" }
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
-# Keep release artifacts unstripped so downstream static links retain symbols.
-strip = false
-
-[profile.dev]
-opt-level = 1
-
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

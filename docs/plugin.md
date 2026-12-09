@@ -11,8 +11,7 @@ Packages use the `.aqx` format: a ZIP archive with `plugin.json` at the root.
 
 | Platform | Path |
 | --- | --- |
-| Linux / Windows | `~/.aqloss/plugins/` |
-| Mobile | `<app support>/plugins/` |
+| Linux | `~/.aqloss/plugins/` |
 
 Install from **Settings → Plugins → Install .aqx**, or drop a folder there manually and restart.
 

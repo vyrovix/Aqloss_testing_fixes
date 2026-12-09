@@ -37,7 +37,5 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
-
 # Rust build output
 **/target/

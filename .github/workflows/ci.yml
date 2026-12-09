@@ -28,11 +28,11 @@ jobs:
       - name: Dart tests
         run: flutter test
       - name: Check Rust audio core
-        run: cargo check --manifest-path rust/Cargo.toml
+        run: cargo check --package aqloss_rust_core
       - name: Check Rust Linux runner
-        run: cargo check --manifest-path linux/runner/Cargo.toml
+        run: cargo check --package aqloss-linux-runner
       - name: Check Rust build tool
-        run: cargo check --manifest-path tools/aqloss-build/Cargo.toml
+        run: cargo check --package aqloss-build
 
   bundle-ffmpeg:
     name: Bundle Linux ffmpeg
@@ -64,7 +64,7 @@ jobs:
         with:
           install-linux-deps: "true"
       - name: Build Rust-hosted Linux application
-        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
+        run: cargo run --release -- build
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-linux
@@ -107,7 +107,7 @@ jobs:
         run: bash .github/scripts/fedora-rpm-deps.sh
       - uses: ./.github/actions/setup-aqloss
       - name: Build Rust-hosted Linux application
-        run: cargo run --release --manifest-path tools/aqloss-build/Cargo.toml -- release
+        run: cargo run --release -- build
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-linux

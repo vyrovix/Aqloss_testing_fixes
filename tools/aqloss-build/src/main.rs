@@ -92,6 +92,27 @@ fn copy_file(source: &Path, destination: &Path) -> Result<()> {
     Ok(())
 }
 
+fn cargo_target_dir(root: &Path) -> PathBuf {
+    match env::var_os("CARGO_TARGET_DIR").map(PathBuf::from) {
+        Some(path) if path.is_absolute() => path,
+        Some(path) => root.join(path),
+        None => root.join("target"),
+    }
+}
+
+fn project_root() -> Result<PathBuf> {
+    let current = env::current_dir().context("cannot determine current directory")?;
+    current
+        .ancestors()
+        .find(|path| {
+            path.join("Cargo.toml").is_file()
+                && path.join("pubspec.yaml").is_file()
+                && path.join("tools/aqloss-build/Cargo.toml").is_file()
+        })
+        .map(Path::to_path_buf)
+        .context("could not find the Aqloss repository root; run Cargo from inside the repository")
+}
+
 fn build(root: &Path) -> Result<PathBuf> {
     if !cfg!(target_os = "linux") {
         bail!("Aqloss is currently configured for Linux builds only");
@@ -107,15 +128,13 @@ fn build(root: &Path) -> Result<PathBuf> {
     run(flutter.as_os_str(), &[OsStr::new("pub"), OsStr::new("get")], root)?;
     run(flutter.as_os_str(), &[OsStr::new("precache"), OsStr::new("--linux")], root)?;
 
-    let rust_manifest = root.join("rust/Cargo.toml");
-    let runner_manifest = root.join("linux/runner/Cargo.toml");
+    let workspace_manifest = root.join("Cargo.toml");
     run(cargo.as_os_str(), &[
-        OsStr::new("build"), OsStr::new("--release"),
-        OsStr::new("--manifest-path"), rust_manifest.as_os_str(),
-    ], root)?;
-    run(cargo.as_os_str(), &[
-        OsStr::new("build"), OsStr::new("--release"),
-        OsStr::new("--manifest-path"), runner_manifest.as_os_str(),
+        OsStr::new("build"),
+        OsStr::new("--profile"), OsStr::new("fullnative"),
+        OsStr::new("--manifest-path"), workspace_manifest.as_os_str(),
+        OsStr::new("--package"), OsStr::new("aqloss_rust_core"),
+        OsStr::new("--package"), OsStr::new("aqloss-linux-runner"),
     ], root)?;
 
     let flutter_output = root.join("build/aqloss_flutter/release");
@@ -126,7 +145,7 @@ fn build(root: &Path) -> Result<PathBuf> {
     let output_arg = format!("--output={}", flutter_output.display());
     let dart_defines_arg = env::var("AQLOSS_CHANNEL").ok().map(|channel| {
         let define = format!("AQLOSS_CHANNEL={channel}");
-        format!("-dDartDefines={}", base64::engine::general_purpose::STANDARD.encode(define))
+        format!("-dDartDefines={}", base64::engine::general_purpose::URL_SAFE.encode(define))
     });
     let mut assemble_args = vec![
         OsStr::new("assemble"),
@@ -147,8 +166,9 @@ fn build(root: &Path) -> Result<PathBuf> {
     let engine_artifacts = flutter_root.join("bin/cache/artifacts/engine");
     let engine = find_named(&engine_artifacts, "libflutter_linux_gtk.so", true)?;
     let icu_data = find_named(&engine_artifacts, "icudtl.dat", true)?;
-    let runner = root.join("linux/runner/target/release").join(APP_BINARY);
-    let rust_core = root.join("rust/target/release/libaqloss_rust_core.so");
+    let native_output = cargo_target_dir(root).join("fullnative");
+    let runner = native_output.join(APP_BINARY);
+    let rust_core = native_output.join("libaqloss_rust_core.so");
     let app_so = flutter_output.join("lib/libapp.so");
     let flutter_assets = flutter_output.join("flutter_assets");
 
@@ -176,19 +196,20 @@ fn build(root: &Path) -> Result<PathBuf> {
 }
 
 fn main() -> Result<()> {
-    let root = env::current_dir().context("cannot determine current directory")?;
-    let command = env::args().nth(1).unwrap_or_else(|| "build".to_owned());
+    let root = project_root()?;
+    let command = env::args().nth(1).unwrap_or_else(|| "run".to_owned());
     match command.as_str() {
         "build" | "release" => { build(&root)?; }
         "run" => {
             let bundle = build(&root)?;
-            let status = Command::new(bundle.join(APP_BINARY)).current_dir(&root).status()?;
+            let status = Command::new(bundle.join(APP_BINARY)).current_dir(&bundle).status()?;
             ensure_success(status, OsStr::new(APP_BINARY))?;
         }
         "clean" => {
-            let target = root.join("build/linux");
-            if target.exists() { fs::remove_dir_all(target)?; }
-            println!("Removed Linux build output");
+            for target in [root.join("build/linux"), root.join("build/aqloss_flutter")] {
+                if target.exists() { fs::remove_dir_all(target)?; }
+            }
+            println!("Removed Linux application bundles");
         }
         other => bail!("unknown command `{other}`; use build, run, or clean"),
     }

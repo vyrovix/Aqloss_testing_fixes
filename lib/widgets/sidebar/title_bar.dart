@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:aqloss/services/linux_window_service.dart';
 
 class CustomTitleBar extends StatelessWidget {
-  final bool isMaximized;
-  const CustomTitleBar({super.key, required this.isMaximized});
+  final bool isFullscreen;
+  const CustomTitleBar({super.key, required this.isFullscreen});
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +24,7 @@ class CustomTitleBar extends StatelessWidget {
                   : Colors.white);
         return GestureDetector(
           onPanStart: (_) => LinuxWindowService.startDragging(),
-          onDoubleTap: LinuxWindowService.toggleMaximize,
+          onDoubleTap: LinuxWindowService.toggleFullscreen,
           child: Container(
             height: 32,
             color: bar,
@@ -37,10 +37,10 @@ class CustomTitleBar extends StatelessWidget {
                   onBar: onBar,
                 ),
                 _TitleBarBtn(
-                  icon: isMaximized
+                  icon: isFullscreen
                       ? Icons.fullscreen_exit_rounded
                       : Icons.fullscreen_rounded,
-                  onTap: LinuxWindowService.toggleMaximize,
+                  onTap: LinuxWindowService.toggleFullscreen,
                   onBar: onBar,
                 ),
                 _TitleBarBtn(
