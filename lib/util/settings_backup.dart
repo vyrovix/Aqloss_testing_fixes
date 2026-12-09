@@ -129,10 +129,7 @@ SettingsState settingsFromJson(
       if (name == null || isBuiltInEqPresetName(name)) continue;
       final gainsRaw = preset['gains'];
       if (gainsRaw is! List) continue;
-      final gains = <double>[
-        for (final g in gainsRaw)
-          ?_eqGainOrNull(g),
-      ];
+      final gains = <double>[for (final g in gainsRaw) ?_eqGainOrNull(g)];
       if (gains.isEmpty) continue;
       presets.add(EqPreset(name: name, gains: normalizeEqGains(gains)));
       if (presets.length >= kMaxEqUserPresets) break;
@@ -142,8 +139,7 @@ SettingsState settingsFromJson(
   final gainsRaw = json['eqGains'];
   final eqGains = <double>[
     if (gainsRaw is List)
-      for (final g in gainsRaw)
-        ?_eqGainOrNull(g),
+      for (final g in gainsRaw) ?_eqGainOrNull(g),
   ];
 
   return SettingsState(

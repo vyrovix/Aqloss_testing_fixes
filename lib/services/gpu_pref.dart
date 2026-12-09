@@ -5,9 +5,8 @@ import 'package:path/path.dart' as p;
 class GpuPref {
   static Directory dir() {
     final configured = Platform.environment['XDG_DATA_HOME'];
-    final dataHome = configured != null &&
-            configured.isNotEmpty &&
-            p.isAbsolute(configured)
+    final dataHome =
+        configured != null && configured.isNotEmpty && p.isAbsolute(configured)
         ? configured
         : p.join(Platform.environment['HOME'] ?? '', '.local', 'share');
     return Directory(p.join(dataHome, 'xyz.nokarin.aqloss'));

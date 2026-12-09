@@ -736,7 +736,7 @@ fn create_window(
 
     let state_for_delete = Rc::clone(&state);
     window.connect_delete_event(move |_, _| {
-        let mut state = state_for_delete.borrow_mut();
+        let state = state_for_delete.borrow_mut();
         if state.close_allowed {
             return glib::Propagation::Proceed;
         }
@@ -857,8 +857,7 @@ fn apply_hw_accel_pref() {
                 .map(|home| home.join(".local/share"))
         });
     let preference = data_home.map(|path| path.join(APP_ID).join("hw_accel"));
-    let stored_value = preference
-        .and_then(|path| fs::read_to_string(path).ok());
+    let stored_value = preference.and_then(|path| fs::read_to_string(path).ok());
     let renderer = renderer_from_hw_accel_preference(stored_value.as_deref());
 
     // FLUTTER_ENGINE_SWITCHES is only parsed by Flutter debug/profile engines.
