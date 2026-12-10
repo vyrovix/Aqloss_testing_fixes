@@ -39,3 +39,8 @@ app.*.map.json
 
 # Rust build output
 **/target/
+
+# Flutter-generated Linux files
+**/linux/flutter/generated_plugins.cmake
+**/linux/flutter/generated_plugin_registrant.cc
+**/linux/flutter/generated_plugin_registrant.h
