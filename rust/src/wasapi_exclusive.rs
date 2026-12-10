@@ -1,30 +1,30 @@
-use crate::audio_io::{ring_cap, SharedProducer};
-use crate::convert::{quantize, PcmKind, Rng};
-use anyhow::{anyhow, Result};
+use crate::audio_io::{SharedProducer, ring_cap};
+use crate::convert::{PcmKind, Rng, quantize};
+use anyhow::{Result, anyhow};
 use ringbuf::{
-    traits::{Consumer, Observer, Split},
     HeapRb,
+    traits::{Consumer, Observer, Split},
 };
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::sync::{
+    Arc, Mutex,
     atomic::{AtomicBool, Ordering},
-    mpsc, Arc, Mutex,
+    mpsc,
 };
 use std::thread;
 use std::time::Duration;
 use windows::{
-    core::PCWSTR,
     Win32::{
         Devices::Properties::DEVPKEY_Device_FriendlyName,
         Foundation::{HANDLE, PROPERTYKEY},
         Media::{
             Audio::{
-                eConsole, eRender, IAudioClient, IAudioRenderClient, IMMDevice,
-                IMMDeviceCollection, IMMDeviceEnumerator, MMDeviceEnumerator,
                 AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED, AUDCLNT_SHAREMODE_EXCLUSIVE,
-                AUDCLNT_STREAMFLAGS_EVENTCALLBACK, DEVICE_STATE_ACTIVE, WAVEFORMATEX,
-                WAVEFORMATEXTENSIBLE, WAVEFORMATEXTENSIBLE_0, WAVE_FORMAT_PCM,
+                AUDCLNT_STREAMFLAGS_EVENTCALLBACK, DEVICE_STATE_ACTIVE, IAudioClient,
+                IAudioRenderClient, IMMDevice, IMMDeviceCollection, IMMDeviceEnumerator,
+                MMDeviceEnumerator, WAVE_FORMAT_PCM, WAVEFORMATEX, WAVEFORMATEXTENSIBLE,
+                WAVEFORMATEXTENSIBLE_0, eConsole, eRender,
             },
             KernelStreaming::{
                 KSDATAFORMAT_SUBTYPE_PCM, SPEAKER_FRONT_CENTER, SPEAKER_FRONT_LEFT,
@@ -34,14 +34,15 @@ use windows::{
         },
         System::{
             Com::{
-                CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, StructuredStorage,
-                CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ,
+                CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
+                CoUninitialize, STGM_READ, StructuredStorage,
             },
             Threading::{CreateEventW, WaitForSingleObject},
             Variant::VT_LPWSTR,
         },
         UI::Shell::PropertiesSystem::IPropertyStore,
     },
+    core::PCWSTR,
 };
 
 const RATES: &[u32] = &[44_100, 48_000, 88_200, 96_000, 176_400, 192_000];

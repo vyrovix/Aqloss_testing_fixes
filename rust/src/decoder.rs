@@ -1,16 +1,16 @@
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use std::io::{BufReader, Read};
 use std::process::{Child, Command, Stdio};
 use std::{fs::File, sync::OnceLock};
 use symphonia::core::{
     codecs::audio::well_known::{CODEC_ID_AC3, CODEC_ID_EAC3},
     codecs::{
+        CodecParameters,
         audio::{AudioDecoder as SymphDecoder, AudioDecoderOptions},
         registry::CodecRegistry,
-        CodecParameters,
     },
     errors::Error as SymphError,
-    formats::{probe::Hint, FormatOptions, FormatReader, SeekMode, SeekTo, TrackType},
+    formats::{FormatOptions, FormatReader, SeekMode, SeekTo, TrackType, probe::Hint},
     io::MediaSourceStream,
     meta::MetadataOptions,
     units::Time,
@@ -244,7 +244,7 @@ fn pull_symphonia(
             Ok(Some(p)) => p,
             Ok(None) => return Ok(None),
             Err(SymphError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                return Ok(None)
+                return Ok(None);
             }
             Err(SymphError::ResetRequired) => {
                 decoder.reset();

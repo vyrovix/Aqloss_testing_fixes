@@ -1,5 +1,6 @@
 use crate::{
-    audio_io::{ring_cap, SharedProducer},
+    PlaybackPosition,
+    audio_io::{SharedProducer, ring_cap},
     convert::{adapt_channels_into, apply_gain, playback_dst_rate},
     decoder::Decoder,
     eq::Equalizer,
@@ -7,14 +8,13 @@ use crate::{
     output::{AudioOutput, FormatHint},
     resampler::Resampler,
     stereo_enhance::StereoEnhancer,
-    PlaybackPosition,
 };
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use realfft::RealFftPlanner;
 use ringbuf::traits::{Observer, Producer};
 use std::sync::{
-    atomic::{AtomicBool, AtomicU64, Ordering},
     Arc, Mutex, OnceLock,
+    atomic::{AtomicBool, AtomicU64, Ordering},
 };
 use std::thread;
 use std::time::Duration;

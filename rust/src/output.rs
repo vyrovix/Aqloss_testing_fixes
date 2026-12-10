@@ -1,12 +1,12 @@
-use crate::audio_io::{ring_cap, RING_MS};
-use anyhow::{anyhow, Result};
+use crate::audio_io::{RING_MS, ring_cap};
+use anyhow::{Result, anyhow};
 use ringbuf::{
-    traits::{Consumer, Observer, Split},
     HeapRb,
+    traits::{Consumer, Observer, Split},
 };
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
     Arc,
+    atomic::{AtomicBool, Ordering},
 };
 use std::thread;
 use std::time::Duration;
@@ -832,11 +832,7 @@ fn alsa_hw_rank(pcm: &str) -> u8 {
         .strip_prefix("hw:")
         .unwrap_or(pcm);
     if let Some(card) = rest.split(',').next().and_then(|s| s.strip_prefix("CARD=")) {
-        if card.parse::<u32>().is_err() {
-            0
-        } else {
-            1
-        }
+        if card.parse::<u32>().is_err() { 0 } else { 1 }
     } else {
         2
     }
@@ -955,12 +951,12 @@ mod alsa_hw_id_tests {
 fn probe_wasapi_shared_rate(rate: u32) -> bool {
     use windows::{
         Win32::Media::Audio::{
-            eConsole, eRender, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator,
-            AUDCLNT_SHAREMODE_SHARED, WAVEFORMATEX,
+            AUDCLNT_SHAREMODE_SHARED, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator,
+            WAVEFORMATEX, eConsole, eRender,
         },
         Win32::System::Com::{
-            CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
-            COINIT_MULTITHREADED,
+            CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
+            CoUninitialize,
         },
     };
 

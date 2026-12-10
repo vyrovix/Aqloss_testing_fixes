@@ -1,5 +1,5 @@
 use anyhow::Result;
-use discord_presence::{models::Activity, models::ActivityType, Client};
+use discord_presence::{Client, models::Activity, models::ActivityType};
 use std::sync::{Mutex, OnceLock};
 #[cfg(not(target_os = "android"))]
 use std::thread;

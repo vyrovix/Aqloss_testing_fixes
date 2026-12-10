@@ -1,8 +1,8 @@
 use anyhow::Result;
 use rubato::{
-    audioadapter_buffers::direct::SequentialSliceOfVecs, calculate_cutoff, Async, FixedAsync,
-    Resampler as RubatoResampler, SincInterpolationParameters, SincInterpolationType,
-    WindowFunction,
+    Async, FixedAsync, Resampler as RubatoResampler, SincInterpolationParameters,
+    SincInterpolationType, WindowFunction, audioadapter_buffers::direct::SequentialSliceOfVecs,
+    calculate_cutoff,
 };
 
 const CHUNK_FRAMES: usize = 1024;

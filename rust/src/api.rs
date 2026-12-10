@@ -1,6 +1,6 @@
 use crate::{
-    audio_engine::AudioEngine, logger, metadata, plugin_engine, plugin_engine::PluginEvent,
-    PlaybackPosition, TrackInfo,
+    PlaybackPosition, TrackInfo, audio_engine::AudioEngine, logger, metadata, plugin_engine,
+    plugin_engine::PluginEvent,
 };
 use anyhow::Result;
 use flutter_rust_bridge::frb;

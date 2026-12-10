@@ -1,14 +1,18 @@
-use anyhow::{bail, Context, Result};
+#![deny(unsafe_op_in_unsafe_fn)]
+
+use anyhow::{Context, Result, bail};
 use gio::prelude::*;
 use glib::translate::from_glib_full;
 use gtk::gdk;
 use gtk::prelude::*;
 use libloading::Library;
 use std::cell::RefCell;
-use std::ffi::{CStr, CString};
+use std::ffi::{CStr, CString, OsStr};
 use std::fs;
 use std::os::raw::{c_char, c_void};
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
+use std::process::Command;
 use std::rc::{Rc, Weak};
 
 const APP_ID: &str = "xyz.nokarin.aqloss";
@@ -94,14 +98,22 @@ struct FlutterApi {
 
 impl FlutterApi {
     unsafe fn load(path: &std::path::Path) -> Result<Self> {
-        let library = Library::new(path)
+        // SAFETY: the library path is the Flutter engine bundled with this
+        // application, or an explicit AQLOSS_FLUTTER_ENGINE override supplied
+        // by the person launching it. Loading this native library is required
+        // to use the Flutter Linux embedder API.
+        let library = unsafe { Library::new(path) }
             .with_context(|| format!("could not load Flutter engine at {}", path.display()))?;
         macro_rules! symbol {
-            ($name:literal, $ty:ty) => {
-                *library
-                    .get::<$ty>(concat!($name, "\0").as_bytes())
-                    .with_context(|| format!("Flutter engine is missing symbol {}", $name))?
-            };
+            ($name:literal, $ty:ty) => {{
+                // SAFETY: each symbol name and function-pointer type below
+                // matches the corresponding Flutter Linux embedder C API.
+                unsafe {
+                    *library
+                        .get::<$ty>(concat!($name, "\0").as_bytes())
+                        .with_context(|| format!("Flutter engine is missing symbol {}", $name))?
+                }
+            }};
         }
 
         Ok(Self {
@@ -225,33 +237,48 @@ impl FlutterApi {
         kind: ChannelKind,
     ) -> Result<*mut FlMethodChannel> {
         let name = CString::new(name)?;
-        let registrar = (self.registry_get_registrar)(view.cast(), name.as_ptr());
+        // SAFETY: `view` is the live Flutter view returned by `fl_view_new`,
+        // and `name` is a valid NUL-terminated plugin name.
+        let registrar = unsafe { (self.registry_get_registrar)(view.cast(), name.as_ptr()) };
         if registrar.is_null() {
             bail!(
                 "Flutter did not provide a plugin registrar for {}",
                 name.to_string_lossy()
             );
         }
-        let messenger = (self.registrar_get_messenger)(registrar);
-        let codec = (self.standard_method_codec_new)();
-        let channel = (self.method_channel_new)(messenger, name.as_ptr(), codec);
+        // SAFETY: `registrar` is the live object returned for this view by
+        // Flutter; the returned messenger and codec remain valid for channel
+        // construction and the channel retains the references it needs.
+        let (codec, channel) = unsafe {
+            let messenger = (self.registrar_get_messenger)(registrar);
+            let codec = (self.standard_method_codec_new)();
+            let channel = (self.method_channel_new)(messenger, name.as_ptr(), codec);
+            (codec, channel)
+        };
         if channel.is_null() {
-            glib::gobject_ffi::g_object_unref(registrar.cast());
-            glib::gobject_ffi::g_object_unref(codec.cast());
+            // SAFETY: both values are owned GObjects returned by Flutter.
+            unsafe {
+                glib::gobject_ffi::g_object_unref(registrar.cast());
+                glib::gobject_ffi::g_object_unref(codec.cast());
+            }
             bail!("could not create Flutter method channel");
         }
         let data = Box::into_raw(Box::new(HandlerData {
             state: Rc::downgrade(state),
             kind,
         })) as *mut c_void;
-        (self.method_channel_set_handler)(
-            channel,
-            Some(method_call_handler),
-            data,
-            Some(drop_handler_data),
-        );
-        glib::gobject_ffi::g_object_unref(registrar.cast());
-        glib::gobject_ffi::g_object_unref(codec.cast());
+        // SAFETY: `channel` is the live channel just created above. `data` is
+        // transferred to Flutter and reclaimed by `drop_handler_data`.
+        unsafe {
+            (self.method_channel_set_handler)(
+                channel,
+                Some(method_call_handler),
+                data,
+                Some(drop_handler_data),
+            );
+            glib::gobject_ffi::g_object_unref(registrar.cast());
+            glib::gobject_ffi::g_object_unref(codec.cast());
+        }
         Ok(channel)
     }
 
@@ -265,16 +292,23 @@ impl FlutterApi {
         let Ok(value) = CString::new(value) else {
             return;
         };
-        let args = (self.value_new_string)(value.as_ptr());
-        (self.method_channel_invoke)(
-            channel,
-            method.as_ptr(),
-            args,
-            std::ptr::null_mut(),
-            None,
-            std::ptr::null_mut(),
-        );
-        (self.value_unref)(args);
+        // SAFETY: `channel` is a live channel created by `register_channel`,
+        // and both C strings remain alive for the duration of the call.
+        unsafe {
+            let args = (self.value_new_string)(value.as_ptr());
+            if args.is_null() {
+                return;
+            }
+            (self.method_channel_invoke)(
+                channel,
+                method.as_ptr(),
+                args,
+                std::ptr::null_mut(),
+                None,
+                std::ptr::null_mut(),
+            );
+            (self.value_unref)(args);
+        }
     }
 
     unsafe fn invoke_bool(&self, channel: *mut FlMethodChannel, method: &str, value: bool) {
@@ -284,16 +318,40 @@ impl FlutterApi {
         let Ok(method) = CString::new(method) else {
             return;
         };
-        let args = (self.value_new_bool)(i32::from(value));
-        (self.method_channel_invoke)(
-            channel,
-            method.as_ptr(),
-            args,
-            std::ptr::null_mut(),
-            None,
-            std::ptr::null_mut(),
-        );
-        (self.value_unref)(args);
+        // SAFETY: `channel` is a live channel created by `register_channel`;
+        // the newly created value is owned until it is unreferenced below.
+        unsafe {
+            let args = (self.value_new_bool)(i32::from(value));
+            if args.is_null() {
+                return;
+            }
+            (self.method_channel_invoke)(
+                channel,
+                method.as_ptr(),
+                args,
+                std::ptr::null_mut(),
+                None,
+                std::ptr::null_mut(),
+            );
+            (self.value_unref)(args);
+        }
+    }
+
+    fn new_bool(&self, value: bool) -> *mut FlValue {
+        // SAFETY: this Flutter constructor takes only a scalar and returns a
+        // newly owned FlValue; it has no pointer preconditions.
+        unsafe { (self.value_new_bool)(i32::from(value)) }
+    }
+
+    fn new_null(&self) -> *mut FlValue {
+        // SAFETY: this Flutter constructor takes no arguments and returns a
+        // newly owned FlValue.
+        unsafe { (self.value_new_null)() }
+    }
+
+    fn new_string(&self, value: &CStr) -> *mut FlValue {
+        // SAFETY: `value` is a valid NUL-terminated string for this call.
+        unsafe { (self.value_new_string)(value.as_ptr()) }
     }
 }
 
@@ -326,7 +384,9 @@ struct HandlerData {
 
 unsafe extern "C" fn drop_handler_data(data: *mut c_void) {
     if !data.is_null() {
-        drop(Box::from_raw(data as *mut HandlerData));
+        // SAFETY: the pointer was produced by `Box::into_raw` in
+        // `register_channel`, and Flutter invokes this destroy callback once.
+        unsafe { drop(Box::from_raw(data as *mut HandlerData)) };
     }
 }
 
@@ -339,7 +399,9 @@ unsafe extern "C" fn method_call_handler(
         return;
     }
 
-    let handler = &*(user_data as *const HandlerData);
+    // SAFETY: `user_data` is the `Box<HandlerData>` pointer registered with
+    // Flutter for this channel. The engine keeps it alive through callbacks.
+    let handler = unsafe { &*(user_data as *const HandlerData) };
     let Some(shared_state) = handler.state.upgrade() else {
         return;
     };
@@ -354,32 +416,43 @@ unsafe extern "C" fn method_call_handler(
         )
     };
 
-    let name_ptr = (api.method_call_get_name)(call);
+    // SAFETY: Flutter invokes this callback with a live method call object.
+    let name_ptr = unsafe { (api.method_call_get_name)(call) };
     if name_ptr.is_null() {
         return;
     }
-    let method = CStr::from_ptr(name_ptr).to_string_lossy();
-    let args = (api.method_call_get_args)(call);
+    // SAFETY: Flutter returns a NUL-terminated method name valid for the
+    // lifetime of the method call.
+    let method = unsafe { CStr::from_ptr(name_ptr) }.to_string_lossy();
+    // SAFETY: `call` is the live method call passed to this callback.
+    let args = unsafe { (api.method_call_get_args)(call) };
 
     // GTK's synchronous FileChooserDialog::run() starts a nested GLib event
     // loop. Do not hold the RefCell borrow while it is open: window/focus
     // signals can be dispatched by that nested loop and borrow the runner state.
     if let ChannelKind::FilePicker = handler.kind {
         let result = match method.as_ref() {
-            "pickFile" => choose_file(&window, args, api, false),
-            "saveFile" => choose_file(&window, args, api, true),
+            "pickFile" => {
+                // SAFETY: `args` belongs to the live Flutter method call.
+                unsafe { choose_file(&window, args, api, false) }
+            }
+            "saveFile" => {
+                // SAFETY: `args` belongs to the live Flutter method call.
+                unsafe { choose_file(&window, args, api, true) }
+            }
             _ => None,
         };
-        respond(api, call, result);
+        // SAFETY: `call` is the live Flutter method call passed to this callback.
+        unsafe { respond(api, call, result) };
         return;
     }
 
     let result = match handler.kind {
         ChannelKind::Window => match method.as_ref() {
-            "isFullscreen" => Some((api.value_new_bool)(i32::from({
+            "isFullscreen" => Some(api.new_bool({
                 let state = shared_state.borrow();
                 state.fullscreen_requested || is_fullscreen(&window)
-            }))),
+            })),
             "toggleFullscreen" => {
                 let currently_fullscreen = {
                     let state = shared_state.borrow();
@@ -391,52 +464,55 @@ unsafe extern "C" fn method_call_handler(
                     // Ask Flutter to remove the rounded-window inset first. The
                     // matching chrome-channel acknowledgement enters fullscreen
                     // only after Flutter has painted the edge-to-edge layout.
-                    api.invoke_bool(chrome_channel, "setFlush", true);
+                    // SAFETY: the channel is owned by the live runner state.
+                    unsafe { api.invoke_bool(chrome_channel, "setFlush", true) };
                 } else {
                     // If the request was cancelled before Flutter acknowledged
                     // the layout change, GTK may never emit a state event. Reset
                     // the inset explicitly in that case.
                     if !is_fullscreen(&window) {
-                        api.invoke_bool(chrome_channel, "setFlush", false);
+                        // SAFETY: the channel is owned by the live runner state.
+                        unsafe { api.invoke_bool(chrome_channel, "setFlush", false) };
                     }
                     // Otherwise keep the inset disabled until GTK confirms exit.
                     window.unfullscreen();
                 }
-                Some((api.value_new_null)())
+                Some(api.new_null())
             }
             "startDragging" => {
                 let (x, y, time) = shared_state.borrow().last_press;
                 window.begin_move_drag(1, x, y, time);
-                Some((api.value_new_null)())
+                Some(api.new_null())
             }
             "minimize" => {
                 window.iconify();
-                Some((api.value_new_null)())
+                Some(api.new_null())
             }
             "requestClose" | "close" => {
-                api.invoke_string(window_channel, "onCloseRequested", "");
-                Some((api.value_new_null)())
+                // SAFETY: the channel is owned by the live runner state.
+                unsafe { api.invoke_string(window_channel, "onCloseRequested", "") };
+                Some(api.new_null())
             }
             "allowClose" | "destroy" => {
                 shared_state.borrow_mut().close_allowed = true;
                 // Finish the method-channel response before destroying the
                 // Flutter view and its registered channels.
                 glib::idle_add_local_once(move || window.close());
-                Some((api.value_new_null)())
+                Some(api.new_null())
             }
             "show" | "focus" => {
                 window.show_all();
                 window.present();
-                Some((api.value_new_null)())
+                Some(api.new_null())
             }
             "hide" => {
                 window.hide();
-                Some((api.value_new_null)())
+                Some(api.new_null())
             }
             _ => None,
         },
         ChannelKind::Chrome => match method.as_ref() {
-            "getFlush" => Some((api.value_new_bool)(i32::from(is_edge_to_edge(&window)))),
+            "getFlush" => Some(api.new_bool(is_edge_to_edge(&window))),
             "fullscreenLayoutReady" => {
                 let should_enter_fullscreen = {
                     let state = shared_state.borrow();
@@ -445,7 +521,7 @@ unsafe extern "C" fn method_call_handler(
                 if should_enter_fullscreen {
                     window.fullscreen();
                 }
-                Some((api.value_new_null)())
+                Some(api.new_null())
             }
             _ => None,
         },
@@ -457,10 +533,12 @@ unsafe extern "C" fn method_call_handler(
             } else {
                 Vec::new()
             };
-            respond(api, call, Some((api.value_new_null)()));
+            // SAFETY: `call` is the live method call passed to this callback.
+            unsafe { respond(api, call, Some(api.new_null())) };
             for path in pending {
                 if let Some(path) = path.to_str() {
-                    api.invoke_string(file_open_channel, "openFile", path);
+                    // SAFETY: the channel is owned by the live runner state.
+                    unsafe { api.invoke_string(file_open_channel, "openFile", path) };
                 }
             }
             return;
@@ -468,23 +546,35 @@ unsafe extern "C" fn method_call_handler(
         ChannelKind::FilePicker => unreachable!("file picker is handled before the match"),
     };
 
-    respond(api, call, result);
+    // SAFETY: `call` is the live method call passed to this callback.
+    unsafe { respond(api, call, result) };
 }
 
 unsafe fn respond(api: &'static FlutterApi, call: *mut FlMethodCall, value: Option<*mut FlValue>) {
-    let response = match value {
-        Some(value) => {
-            let response = (api.method_success_response_new)(value);
-            (api.value_unref)(value);
-            response
+    // SAFETY: `call` and any supplied value are owned by the active Flutter
+    // method-call callback; Flutter's API takes references as documented.
+    let response = unsafe {
+        match value {
+            Some(value) if !value.is_null() => {
+                let response = (api.method_success_response_new)(value);
+                (api.value_unref)(value);
+                response
+            }
+            Some(_) | None => (api.method_not_implemented_response_new)(),
         }
-        None => (api.method_not_implemented_response_new)(),
     };
+    if response.is_null() {
+        return;
+    }
     let mut error: *mut glib::ffi::GError = std::ptr::null_mut();
-    let succeeded = (api.method_call_respond)(call, response, &mut error);
-    glib::gobject_ffi::g_object_unref(response.cast());
+    // SAFETY: `call` is live for this callback and `response` is the owned
+    // response returned by Flutter immediately above.
+    let succeeded = unsafe { (api.method_call_respond)(call, response, &mut error) };
+    // SAFETY: `response` is an owned GObject returned by Flutter.
+    unsafe { glib::gobject_ffi::g_object_unref(response.cast()) };
     if succeeded == 0 && !error.is_null() {
-        glib::ffi::g_error_free(error);
+        // SAFETY: the error pointer was populated by `method_call_respond`.
+        unsafe { glib::ffi::g_error_free(error) };
     }
 }
 
@@ -493,15 +583,23 @@ unsafe fn value_string(api: &FlutterApi, args: *mut FlValue, key: &str) -> Optio
         return None;
     }
     let key = CString::new(key).ok()?;
-    let value = (api.value_lookup_string)(args, key.as_ptr());
+    // SAFETY: `args` is a live Flutter map from the active method call, and
+    // `key` is a valid NUL-terminated string.
+    let value = unsafe { (api.value_lookup_string)(args, key.as_ptr()) };
     if value.is_null() {
         return None;
     }
-    let raw = (api.value_get_string)(value);
+    // SAFETY: `value` is a non-null value returned by Flutter's map lookup.
+    let raw = unsafe { (api.value_get_string)(value) };
     if raw.is_null() {
         return None;
     }
-    Some(CStr::from_ptr(raw).to_string_lossy().into_owned())
+    // SAFETY: Flutter returns a NUL-terminated string for string values.
+    Some(
+        unsafe { CStr::from_ptr(raw) }
+            .to_string_lossy()
+            .into_owned(),
+    )
 }
 
 unsafe fn value_string_list(api: &FlutterApi, args: *mut FlValue, key: &str) -> Vec<String> {
@@ -511,21 +609,32 @@ unsafe fn value_string_list(api: &FlutterApi, args: *mut FlValue, key: &str) -> 
     let Ok(key) = CString::new(key) else {
         return Vec::new();
     };
-    let list = (api.value_lookup_string)(args, key.as_ptr());
+    // SAFETY: `args` is a live Flutter map from the active method call, and
+    // `key` is a valid NUL-terminated string.
+    let list = unsafe { (api.value_lookup_string)(args, key.as_ptr()) };
     if list.is_null() {
         return Vec::new();
     }
-    (0..(api.value_get_length)(list))
+    // SAFETY: `list` is a non-null Flutter list returned by the map lookup.
+    let length = unsafe { (api.value_get_length)(list) };
+    (0..length)
         .filter_map(|index| {
-            let value = (api.value_get_list_value)(list, index);
+            // SAFETY: `index` is within the list length just queried.
+            let value = unsafe { (api.value_get_list_value)(list, index) };
             if value.is_null() {
                 return None;
             }
-            let raw = (api.value_get_string)(value);
+            // SAFETY: `value` is a non-null list element owned by `list`.
+            let raw = unsafe { (api.value_get_string)(value) };
             if raw.is_null() {
                 return None;
             }
-            Some(CStr::from_ptr(raw).to_string_lossy().into_owned())
+            // SAFETY: Flutter returns a NUL-terminated string for string values.
+            Some(
+                unsafe { CStr::from_ptr(raw) }
+                    .to_string_lossy()
+                    .into_owned(),
+            )
         })
         .collect()
 }
@@ -536,16 +645,21 @@ unsafe fn choose_file(
     api: &'static FlutterApi,
     save: bool,
 ) -> Option<*mut FlValue> {
-    let title = value_string(api, args, "title").unwrap_or_else(|| {
-        if save {
-            "Save file".into()
-        } else {
-            "Open file".into()
-        }
-    });
-    let suggested_name = value_string(api, args, "fileName");
-    let initial_directory = value_string(api, args, "initialDirectory");
-    let extensions = value_string_list(api, args, "extensions");
+    // SAFETY: `args` is the live argument map from the active method call.
+    let (title, suggested_name, initial_directory, extensions) = unsafe {
+        (
+            value_string(api, args, "title").unwrap_or_else(|| {
+                if save {
+                    "Save file".into()
+                } else {
+                    "Open file".into()
+                }
+            }),
+            value_string(api, args, "fileName"),
+            value_string(api, args, "initialDirectory"),
+            value_string_list(api, args, "extensions"),
+        )
+    };
 
     let action = if save {
         gtk::FileChooserAction::Save
@@ -587,12 +701,15 @@ unsafe fn choose_file(
     } else {
         None
     };
-    dialog.destroy();
+    // `run` has finished and no callbacks retain the dialog. Hiding it and
+    // dropping this owned GTK wrapper releases the dialog without calling the
+    // unsafe low-level `destroy` API.
+    dialog.hide();
     match selected {
         Some(path) => CString::new(path.to_string_lossy().as_bytes())
             .ok()
-            .map(|path| (api.value_new_string)(path.as_ptr())),
-        None => Some((api.value_new_null)()),
+            .map(|path| api.new_string(&path)),
+        None => Some(api.new_null()),
     }
 }
 
@@ -847,7 +964,7 @@ fn renderer_from_hw_accel_preference(preference: Option<&str>) -> &'static str {
     }
 }
 
-fn apply_hw_accel_pref() {
+fn apply_hw_accel_pref() -> &'static str {
     let data_home = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
@@ -860,11 +977,8 @@ fn apply_hw_accel_pref() {
     let stored_value = preference.and_then(|path| fs::read_to_string(path).ok());
     let renderer = renderer_from_hw_accel_preference(stored_value.as_deref());
 
-    // FLUTTER_ENGINE_SWITCHES is only parsed by Flutter debug/profile engines.
-    // The Linux embedder reads FLUTTER_LINUX_RENDERER in all build modes, so
-    // use its renderer selector for release builds as well.
-    std::env::set_var("FLUTTER_LINUX_RENDERER", renderer);
     eprintln!("Aqloss: using Flutter {renderer} renderer");
+    renderer
 }
 
 #[cfg(test)]
@@ -885,7 +999,15 @@ mod renderer_preference_tests {
     }
 }
 
-fn isolate_fontconfig() -> Result<()> {
+fn app_cache_directory(cache_root: PathBuf) -> PathBuf {
+    if cache_root.file_name() == Some(OsStr::new(APP_ID)) {
+        cache_root
+    } else {
+        cache_root.join(APP_ID)
+    }
+}
+
+fn isolate_fontconfig() -> Result<(PathBuf, PathBuf)> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/tmp"));
@@ -893,11 +1015,12 @@ fn isolate_fontconfig() -> Result<()> {
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
         .unwrap_or_else(|| home.join(".cache"));
-    let app_cache = cache_root.join(APP_ID);
+    // If this process has already been restarted with the app-specific cache
+    // directory, `app_cache_directory` keeps the path stable.
+    let app_cache = app_cache_directory(cache_root);
     let font_cache = app_cache.join("fontconfig");
     fs::create_dir_all(&font_cache)
         .with_context(|| format!("could not create {}", font_cache.display()))?;
-    std::env::set_var("XDG_CACHE_HOME", &app_cache);
 
     let config_root = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
@@ -913,15 +1036,73 @@ fn isolate_fontconfig() -> Result<()> {
     );
     fs::write(&config_path, config)
         .with_context(|| format!("could not write {}", config_path.display()))?;
-    std::env::set_var("FONTCONFIG_FILE", config_path);
+    Ok((app_cache, config_path))
+}
+
+#[cfg(test)]
+mod fontconfig_path_tests {
+    use super::{APP_ID, app_cache_directory};
+    use std::path::PathBuf;
+
+    #[test]
+    fn app_cache_directory_is_idempotent() {
+        let cache_root = PathBuf::from("/tmp/aqloss-cache-test");
+        let app_cache = cache_root.join(APP_ID);
+
+        assert_eq!(app_cache_directory(cache_root), app_cache);
+        assert_eq!(app_cache_directory(app_cache.clone()), app_cache);
+    }
+}
+
+fn restart_with_runtime_environment(
+    renderer: &str,
+    fontconfig: Option<(&std::path::Path, &std::path::Path)>,
+) -> Result<()> {
+    let renderer_matches =
+        std::env::var_os("FLUTTER_LINUX_RENDERER").as_deref() == Some(OsStr::new(renderer));
+    let mut command = Command::new(
+        std::env::current_exe().context("cannot resolve executable path for environment setup")?,
+    );
+    command
+        .args(std::env::args_os().skip(1))
+        .env("FLUTTER_LINUX_RENDERER", renderer);
+
+    let mut environment_matches = renderer_matches;
+    if let Some((app_cache, config_path)) = fontconfig {
+        environment_matches &=
+            std::env::var_os("XDG_CACHE_HOME").as_deref() == Some(app_cache.as_os_str());
+        environment_matches &=
+            std::env::var_os("FONTCONFIG_FILE").as_deref() == Some(config_path.as_os_str());
+        command
+            .env("XDG_CACHE_HOME", app_cache)
+            .env("FONTCONFIG_FILE", config_path);
+    }
+
+    if !environment_matches {
+        // Environment variables are supplied to the replacement process
+        // instead of mutating this process-wide environment. `exec` replaces
+        // the current process, so no concurrent threads can observe a change.
+        return Err(command.exec())
+            .context("could not restart Aqloss with its runtime environment");
+    }
+
     Ok(())
 }
 
 fn main() -> Result<()> {
-    apply_hw_accel_pref();
-    if let Err(error) = isolate_fontconfig() {
-        eprintln!("Aqloss: could not isolate fontconfig cache: {error:#}");
-    }
+    let renderer = apply_hw_accel_pref();
+    let fontconfig = match isolate_fontconfig() {
+        Ok(paths) => Some(paths),
+        Err(error) => {
+            eprintln!("Aqloss: could not isolate fontconfig cache: {error:#}");
+            None
+        }
+    };
+    let fontconfig_env = fontconfig
+        .as_ref()
+        .map(|(cache, config)| (cache.as_path(), config.as_path()));
+    restart_with_runtime_environment(renderer, fontconfig_env)?;
+
     let program_name = CString::new(APP_ID)?;
     unsafe {
         glib::ffi::g_set_prgname(program_name.as_ptr());

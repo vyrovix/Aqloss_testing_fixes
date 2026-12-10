@@ -3,13 +3,13 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicU64, Ordering},
         Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
     },
     time::Duration,
 };
 
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use mlua::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -619,9 +619,11 @@ mod tests {
         let _instructions = configure_lua_limits(&lua).unwrap();
 
         let error = lua.load("while true do end").exec().unwrap_err();
-        assert!(error
-            .to_string()
-            .contains("plugin instruction limit exceeded"));
+        assert!(
+            error
+                .to_string()
+                .contains("plugin instruction limit exceeded")
+        );
     }
 
     #[test]
