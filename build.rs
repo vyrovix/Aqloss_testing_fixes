@@ -34,11 +34,7 @@ fn ensure_success(status: std::process::ExitStatus, program: &OsStr) -> Result<(
 }
 
 fn run(program: &Path, args: &[String], cwd: &Path) -> Result<()> {
-    println!(
-        "  running: {} {}",
-        program.display(),
-        args.join(" ")
-    );
+    println!("  running: {} {}", program.display(), args.join(" "));
     let status = Command::new(program)
         .args(args)
         .current_dir(cwd)
@@ -219,7 +215,10 @@ fn resolve_flutter_mode(
         _ => {}
     }
 
-    if visited.iter().any(|visited_profile| visited_profile == profile) {
+    if visited
+        .iter()
+        .any(|visited_profile| visited_profile == profile)
+    {
         bail!(
             "Cargo profile inheritance cycle detected: {} -> {profile}",
             visited.join(" -> ")
@@ -282,15 +281,16 @@ fn build_flutter(root: &Path, out_dir: &Path, profile: &str) -> Result<()> {
     let flutter_root = env::var_os("FLUTTER_ROOT")
         .map(PathBuf::from)
         .filter(|root| root.join("bin/flutter").is_file())
-        .or_else(|| flutter.parent().and_then(Path::parent).map(Path::to_path_buf))
+        .or_else(|| {
+            flutter
+                .parent()
+                .and_then(Path::parent)
+                .map(Path::to_path_buf)
+        })
         .context("could not determine Flutter SDK root; set FLUTTER_ROOT")?;
 
     run(&flutter, &["pub".into(), "get".into()], root)?;
-    run(
-        &flutter,
-        &["precache".into(), "--linux".into()],
-        root,
-    )?;
+    run(&flutter, &["precache".into(), "--linux".into()], root)?;
 
     let flutter_output = out_dir.join(format!("flutter-{}", flutter_mode.as_str()));
     if flutter_output.exists() {
@@ -301,10 +301,7 @@ fn build_flutter(root: &Path, out_dir: &Path, profile: &str) -> Result<()> {
     let output_arg = format!("--output={}", flutter_output.display());
     let dart_defines_arg = env::var("AQLOSS_CHANNEL").ok().map(|channel| {
         let define = format!("AQLOSS_CHANNEL={channel}");
-        format!(
-            "-dDartDefines={}",
-            URL_SAFE.encode(define.as_bytes())
-        )
+        format!("-dDartDefines={}", URL_SAFE.encode(define.as_bytes()))
     });
     let is_debug = flutter_mode == FlutterBuildMode::Debug;
     let tree_shake_icons_arg = format!("-dTreeShakeIcons={}", !is_debug);
@@ -409,9 +406,8 @@ fn main() -> Result<()> {
         bail!("Aqloss currently builds its Flutter desktop host for Linux only");
     }
 
-    let root = PathBuf::from(
-        env::var_os("CARGO_MANIFEST_DIR").context("CARGO_MANIFEST_DIR is missing")?,
-    );
+    let root =
+        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").context("CARGO_MANIFEST_DIR is missing")?);
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").context("OUT_DIR is missing")?);
     let profile_dir = target_profile_directory(&out_dir)?;
     let profile = profile_dir
