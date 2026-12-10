@@ -130,9 +130,10 @@ fn find_named(
     let selected = matches.into_iter().next().with_context(|| {
         format!(
             concat!(
-                "{name} for Flutter {} mode was not found below {}; ",
+                "{} for Flutter {} mode was not found below {}; ",
                 "run `flutter precache --linux` and retry"
             ),
+            name,
             preferred_mode.as_str(),
             root.display()
         )
@@ -233,9 +234,10 @@ fn resolve_flutter_mode(
         .with_context(|| {
             format!(
                 concat!(
-                    "Cargo profile `{profile}` is not defined in Cargo.toml; define it ",
+                    "Cargo profile `{}` is not defined in Cargo.toml; define it ",
                     "with an `inherits = \"dev\"` or `inherits = \"release\"` setting"
-                )
+                ),
+                profile
             )
         })?;
     let inherited_profile = profile_definition
