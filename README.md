@@ -1,5 +1,5 @@
 ## This is not the official repository. Please visit https://github.com/nokarin-dev/Aqloss
-Here i test dumb changes, some/most with AI. Don't use this repo. It's designed for testing purposes only.
+Here I test my low-quality ideas of a fork of Aqloss. Changes here are mostly created with AI before being reviewed and edited by me. Don't use this repo unless you have a good reason why; it's designed for testing purposes only.
 
 ![Aqloss Banner](assets/banner/github_banner.png)
 
