@@ -5,6 +5,7 @@ members = [
     "linux/runner",
     "tools/aqloss-build",
 ]
+# Keep `cargo run` unambiguous; use `cargo build --workspace` to compile every Rust package.
 default-members = ["tools/aqloss-build"]
 
 [patch.crates-io]
@@ -18,6 +19,10 @@ strip = false
 
 [profile.dev]
 opt-level = 1
+
+[profile.debug]
+inherits = "dev"
+debug = true
 
 [profile.fullnative]
 inherits = "release"

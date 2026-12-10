@@ -15,8 +15,8 @@ tools/aqloss-build/src/  → Flutter and native build orchestration (Rust)
 
 1. Install Flutter (stable), Rust (stable), and the Linux development dependencies listed in [README.md](../README.md#build).
 2. Fork the repo and clone your fork.
-3. From the repository root, run `cargo run --release` to build and launch Aqloss.
-4. Use `cargo run --release -- build` to create the Linux bundle without launching it.
+3. From the repository root, run `cargo run --profile fullnative` to build and launch Aqloss.
+4. Use `cargo run --profile fullnative -- build` to create the Linux bundle without launching it.
 
 ## Before submitting a PR
 

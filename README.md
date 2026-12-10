@@ -77,14 +77,20 @@ No AUR package yet. They closed new account registration, so I can't upload `aql
 
 ## Build
 
-You need Flutter (stable) and Rust (stable). The Linux GTK host and build orchestration are implemented in Rust; Flutter remains the Dart UI/runtime. From the repository root, `cargo run --release` builds the native crates with the `fullnative` profile, assembles Flutter assets, and launches Aqloss. To only create the bundle, use `cargo run --release -- build`. For codegen changes, also `cargo install flutter_rust_bridge_codegen`.
+You need Flutter (stable) and Rust (stable). The Linux GTK host and build orchestration are implemented in Rust; Flutter remains the Dart UI/runtime. From the repository root, the Cargo profile controls every native Rust package, and its inheritance controls the Flutter build mode:
 
-Run `flutter_rust_bridge_codegen generate` only when changing the Rust API. After codegen, keep `ioDirectory` in `lib/src/rust/frb_generated.dart` set to `target/fullnative/` to match the workspace build profile.
+- `cargo run --profile debug` builds Rust in the `debug` profile and Flutter in debug mode.
+- `cargo run --profile release` builds Rust and Flutter in release mode.
+- `cargo run --profile fullnative` builds Rust with `fullnative` and Flutter in release mode.
+
+Append `-- build` to any of those commands to create the bundle without launching Aqloss. For example, `cargo run --profile fullnative -- build` creates the optimized release bundle. Custom Cargo profiles inherit the Flutter mode from their `inherits` profile. Because the workspace keeps `aqloss-build` as its only default member so `cargo run` is unambiguous, plain `cargo build --profile xyz` only compiles that driver. Use `cargo build --workspace --profile xyz` to compile every Rust package; Cargo build does not run the Flutter bundling step. For codegen changes, also `cargo install flutter_rust_bridge_codegen`.
+
+Run `flutter_rust_bridge_codegen generate` only when changing the Rust API. The generated default `ioDirectory` is not used by app startup: `lib/main.dart` opens the Rust shared library from the selected application bundle.
 
 ```bash
 sudo apt install gcc make libc6-dev libclang-dev pkg-config libgtk-3-dev liblzma-dev \
   libasound2-dev libpipewire-0.3-dev libpulse-dev libopus-dev
-cargo run --release
+cargo run --profile fullnative
 ```
 
 On Gentoo, install GTK 3, the corresponding native audio libraries, `media-libs/opus`,
