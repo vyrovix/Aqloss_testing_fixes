@@ -254,13 +254,18 @@ fn resolve_flutter_mode(
 }
 
 fn target_profile_directory(out_dir: &Path) -> Result<PathBuf> {
+    // Cargo places build-script output at:
+    // target/<target-triple?>/<profile>/build/<package>/<hash>/out
+    // Find Cargo's `build` directory instead of relying on a fixed number of
+    // parent components, since the optional target triple changes the depth.
     out_dir
         .ancestors()
-        .nth(3)
+        .find(|ancestor| ancestor.file_name() == Some(OsStr::new("build")))
+        .and_then(Path::parent)
         .map(Path::to_path_buf)
         .with_context(|| {
             format!(
-                "cannot determine Cargo profile directory from {}",
+                "cannot determine Cargo profile directory from build-script output directory {}",
                 out_dir.display()
             )
         })
