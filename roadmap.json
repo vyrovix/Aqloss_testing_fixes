@@ -207,6 +207,12 @@
                 "description": "Fill in extra details such as genre, year, and label from MusicBrainz.",
                 "status": "planned",
                 "category": "Library"
+            },
+            {
+                "title": "Monthly/Yearly Checkpoint",
+                "description": "Like Spotify Wrapped or discord's yearly Checkpoint: most listed to song, genre, artist, etcetera.",
+                "status": "planned",
+                "category": "Player"
             }
         ]
     },
