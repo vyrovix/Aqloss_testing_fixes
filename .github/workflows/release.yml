@@ -54,7 +54,9 @@ jobs:
         with:
           install-linux-deps: "true"
       - name: Build Rust-hosted Linux application
-        run: cargo run --profile fullnative -- build
+        run: |
+          cargo build --profile fullnative
+          bash .github/scripts/stage-linux-bundle.sh target/fullnative build/linux/x64/release/bundle
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-linux
@@ -96,7 +98,9 @@ jobs:
         run: bash .github/scripts/fedora-rpm-deps.sh
       - uses: ./.github/actions/setup-aqloss
       - name: Build Rust-hosted Linux application
-        run: cargo run --profile fullnative -- build
+        run: |
+          cargo build --profile fullnative
+          bash .github/scripts/stage-linux-bundle.sh target/fullnative build/linux/x64/release/bundle
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-linux

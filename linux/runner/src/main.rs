@@ -827,7 +827,7 @@ fn find_engine_library(executable_dir: &std::path::Path) -> Result<PathBuf> {
         .map(PathBuf::from)
         .filter(|path| path.is_file());
     from_env.context(
-        "libflutter_linux_gtk.so is missing from the bundle; run `cargo run --profile fullnative -- build`",
+        "libflutter_linux_gtk.so is missing beside the executable; run `cargo build --profile fullnative`",
     )
 }
 

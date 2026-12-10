@@ -1,12 +1,58 @@
-[workspace]
-resolver = "2"
-members = [
-    "rust",
-    "linux/runner",
-    "tools/aqloss-build",
-]
-# Keep `cargo run` unambiguous; use `cargo build --workspace` to compile every Rust package.
-default-members = ["tools/aqloss-build"]
+[package]
+name = "aqloss"
+version = "1.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "GPL-3.0-or-later"
+description = "Aqloss Linux music player"
+build = "build.rs"
+default-run = "Aqloss"
+
+[lib]
+name = "aqloss_rust_core"
+path = "rust/src/lib.rs"
+crate-type = ["cdylib", "staticlib"]
+
+[[bin]]
+name = "Aqloss"
+path = "linux/runner/src/main.rs"
+
+[dependencies]
+# Shared Rust audio and application core.
+flutter_rust_bridge = "=2.13.0"
+symphonia = { version = "0.6.1", features = ["all"] }
+cpal = { version = "0.18", features = ["pipewire", "pulseaudio"] }
+rubato = "2"
+lofty = "0.25"
+anyhow = "1"
+thiserror = "2"
+semver = "1"
+log = "0.4"
+walkdir = "2"
+discord-presence = "3.2.0"
+ringbuf = "0.4.8"
+biquad = "0.6.0"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+lru = "0.18.0"
+realfft = "3.5.0"
+mlua = { version = "0.12", features = ["lua54", "vendored", "send"] }
+ureq = { version = "3.3.0", features = ["json"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+symphonia-adapter-libopus = { version = "0.3.0", default-features = false }
+
+# Linux GTK host. Other platform hosts can be added as targets later without
+# introducing separate Cargo packages or manifests.
+[target.'cfg(target_os = "linux")'.dependencies]
+gio = "0.18"
+glib = "0.18"
+gtk = { version = "0.18", features = ["v3_24"] }
+libloading = "0.8"
+
+[build-dependencies]
+anyhow = "1"
+base64 = "0.22"
+toml = "0.8"
 
 [patch.crates-io]
 symphonia-bundle-flac = { path = "rust/vendor/symphonia-bundle-flac" }
@@ -24,3 +70,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

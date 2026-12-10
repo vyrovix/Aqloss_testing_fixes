@@ -1,4 +1,4 @@
-// Syncs version.yaml to the Flutter app, Rust crates, and Linux metadata.
+// Syncs version.yaml to the Flutter app, root Cargo package, and Linux metadata.
 
 import 'dart:io';
 
@@ -39,17 +39,11 @@ void main() {
     RegExp(r'^version:\s*.+$', multiLine: true),
     'version: $pubspecVersion',
   );
-  for (final manifest in [
-    '${root.path}/rust/Cargo.toml',
-    '${root.path}/linux/runner/Cargo.toml',
-    '${root.path}/tools/aqloss-build/Cargo.toml',
-  ]) {
-    _replaceInFile(
-      manifest,
-      RegExp(r'^version\s*=\s*".+"$', multiLine: true),
-      'version = "$version"',
-    );
-  }
+  _replaceInFile(
+    '${root.path}/Cargo.toml',
+    RegExp(r'^version\s*=\s*".+"$', multiLine: true),
+    'version = "$version"',
+  );
 
   _syncLinuxMetainfo(root.path, version);
   File('${root.path}/lib/app_version.dart').writeAsStringSync('''

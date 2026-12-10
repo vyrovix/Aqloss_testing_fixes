@@ -8,7 +8,7 @@ Thanks for wanting to contribute. Here's what you need to know.
 lib/                     → Flutter frontend (Dart)
 rust/src/                → Audio backend and plugin runtime (Rust)
 linux/runner/src/        → GTK/Flutter Linux host (Rust)
-tools/aqloss-build/src/  → Flutter and native build orchestration (Rust)
+build.rs                → Flutter build orchestration for Cargo builds
 ```
 
 ## Getting started
@@ -16,7 +16,8 @@ tools/aqloss-build/src/  → Flutter and native build orchestration (Rust)
 1. Install Flutter (stable), Rust (stable), and the Linux development dependencies listed in [README.md](../README.md#build).
 2. Fork the repo and clone your fork.
 3. From the repository root, run `cargo run --profile fullnative` to build and launch Aqloss.
-4. Use `cargo run --profile fullnative -- build` to create the Linux bundle without launching it.
+4. Use `cargo build --profile fullnative` to build a runnable application directory without launching it. The executable and its Flutter runtime are placed under `target/fullnative/`.
+5. To stage that directory in the conventional Linux packaging layout, run `bash .github/scripts/stage-linux-bundle.sh target/fullnative build/linux/x64/release/bundle`.
 
 ## Before submitting a PR
 

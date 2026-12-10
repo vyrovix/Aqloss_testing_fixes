@@ -77,20 +77,34 @@ No AUR package yet. They closed new account registration, so I can't upload `aql
 
 ## Build
 
-You need Flutter (stable) and Rust (stable). The Linux GTK host and build orchestration are implemented in Rust; Flutter remains the Dart UI/runtime. From the repository root, the Cargo profile controls every native Rust package, and its inheritance controls the Flutter build mode:
+The root `Cargo.toml` is the single source of truth for Aqloss: its edition, minimum Rust version, dependencies, and build profiles. The only other `Cargo.toml` belongs to the vendored Symphonia FLAC patch under `rust/vendor/`; it is a third-party crate manifest, not another Aqloss package. Rust dependencies are fetched by Cargo; Flutter dependencies are fetched by the build script. Install Flutter stable and Rust 1.89 or newer. The build automatically detects the sibling `../Flutter` SDK in the recommended `Project/VF-Aqloss` + `Project/Flutter` layout; otherwise add `flutter` to `PATH` or set `FLUTTER_ROOT`.
 
-- `cargo run --profile debug` builds Rust in the `debug` profile and Flutter in debug mode.
-- `cargo run --profile release` builds Rust and Flutter in release mode.
-- `cargo run --profile fullnative` builds Rust with `fullnative` and Flutter in release mode.
+The selected Cargo profile controls both the Rust build and the Flutter build mode:
 
-Append `-- build` to any of those commands to create the bundle without launching Aqloss. For example, `cargo run --profile fullnative -- build` creates the optimized release bundle. Custom Cargo profiles inherit the Flutter mode from their `inherits` profile. Because the workspace keeps `aqloss-build` as its only default member so `cargo run` is unambiguous, plain `cargo build --profile xyz` only compiles that driver. Use `cargo build --workspace --profile xyz` to compile every Rust package; Cargo build does not run the Flutter bundling step. For codegen changes, also `cargo install flutter_rust_bridge_codegen`.
+| Command | Rust profile | Flutter mode | Result |
+| --- | --- | --- | --- |
+| `cargo run --profile debug` | `debug` | debug | Builds and launches Aqloss |
+| `cargo run --profile release` | `release` | release | Builds and launches Aqloss |
+| `cargo run --profile fullnative` | `fullnative` | release | Builds and launches Aqloss |
+| `cargo build --profile debug` | `debug` | debug | Builds a runnable app directory without launching it |
+| `cargo build --profile release` | `release` | release | Builds a runnable app directory without launching it |
+| `cargo build --profile fullnative` | `fullnative` | release | Builds a runnable app directory without launching it |
 
-Run `flutter_rust_bridge_codegen generate` only when changing the Rust API. The generated default `ioDirectory` is not used by app startup: `lib/main.dart` opens the Rust shared library from the selected application bundle.
+After `cargo build`, launch the executable in the corresponding profile directory, for example `target/fullnative/Aqloss`. The Flutter runtime is staged alongside it: `data/` contains the ICU data and Flutter assets, `lib/` contains the Flutter engine and (for release builds) the AOT app library, and `libaqloss_rust_core.so` is beside the executable. This directory can be copied or used as the application directory; it does not require Flutter to be installed on the machine that runs the built application.
+
+The build script follows custom Cargo profile `inherits` settings when selecting Flutter debug or release mode. To create the conventional bundle directory used by the Linux packaging scripts after a fullnative build, run:
+
+```bash
+bash .github/scripts/stage-linux-bundle.sh target/fullnative build/linux/x64/release/bundle
+```
+
+For code-generation changes, also install and run `flutter_rust_bridge_codegen` as described in the contributing documentation.
+
+Cargo handles Rust crates, but it cannot bundle the platform's native development libraries. Linux builds still need the GTK 3, audio-backend, Opus, pkg-config, and libclang development packages. On Debian/Ubuntu:
 
 ```bash
 sudo apt install gcc make libc6-dev libclang-dev pkg-config libgtk-3-dev liblzma-dev \
   libasound2-dev libpipewire-0.3-dev libpulse-dev libopus-dev
-cargo run --profile fullnative
 ```
 
 On Gentoo, install GTK 3, the corresponding native audio libraries, `media-libs/opus`,
@@ -107,7 +121,6 @@ WirePlumber manages the PipeWire audio graph. Aqloss uses CPAL's native PipeWire
 backend when PipeWire has a usable default output, then PulseAudio, then ALSA. If
 using PulseAudio instead, its server (`media-sound/pulseaudio-daemon`) must be running;
 `media-libs/libpulse` is only the client library.
-
 
 ---
 
