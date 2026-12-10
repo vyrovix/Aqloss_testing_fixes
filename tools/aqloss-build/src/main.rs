@@ -84,7 +84,13 @@ fn find_named(
         };
         let linux_x64 = text.contains("linux-x64");
         (
-            if preferred { 0 } else if other_mode { 2 } else { 1 },
+            if preferred {
+                0
+            } else if other_mode {
+                2
+            } else {
+                1
+            },
             if linux_x64 { 0 } else { 1 },
             text,
         )
@@ -244,7 +250,10 @@ fn resolve_flutter_mode(
         _ => {}
     }
 
-    if visited.iter().any(|visited_profile| visited_profile == profile) {
+    if visited
+        .iter()
+        .any(|visited_profile| visited_profile == profile)
+    {
         bail!(
             "Cargo profile inheritance cycle detected: {} -> {profile}",
             visited.join(" -> ")
@@ -265,9 +274,7 @@ fn resolve_flutter_mode(
         .get("inherits")
         .and_then(toml::Value::as_str)
         .with_context(|| {
-            format!(
-                "Cargo profile `{profile}` must specify which profile it inherits from"
-            )
+            format!("Cargo profile `{profile}` must specify which profile it inherits from")
         })?;
 
     visited.push(profile.to_owned());
@@ -395,10 +402,7 @@ fn build(root: &Path, cargo_profile: &str) -> Result<PathBuf> {
         );
     }
 
-    let bundle = root.join(format!(
-        "build/linux/x64/{}/bundle",
-        flutter_mode.as_str()
-    ));
+    let bundle = root.join(format!("build/linux/x64/{}/bundle", flutter_mode.as_str()));
     if bundle.exists() {
         fs::remove_dir_all(&bundle)?;
     }
