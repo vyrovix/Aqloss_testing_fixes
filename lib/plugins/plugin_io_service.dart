@@ -175,9 +175,9 @@ class PluginIOService {
       final archive = ZipDecoder().decodeBytes(bytes);
       final manifestEntry = _findManifestEntry(archive);
       if (manifestEntry == null) return null;
-      final raw = jsonDecode(
-        utf8.decode(manifestEntry.content as List<int>),
-      ) as Map<String, dynamic>;
+      final raw =
+          jsonDecode(utf8.decode(manifestEntry.content as List<int>))
+              as Map<String, dynamic>;
       return PluginManifest.fromJson(raw);
     } catch (_) {
       return null;
@@ -233,9 +233,9 @@ class PluginIOService {
 
     PluginManifest manifest;
     try {
-      final raw = jsonDecode(
-        utf8.decode(manifestEntry.content as List<int>),
-      ) as Map<String, dynamic>;
+      final raw =
+          jsonDecode(utf8.decode(manifestEntry.content as List<int>))
+              as Map<String, dynamic>;
       manifest = PluginManifest.fromJson(raw);
     } catch (e) {
       return PluginImportResult._(

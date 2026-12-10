@@ -165,7 +165,8 @@ const kEnglishCopy = <String, String>{
   'player.bit_perfect_word': 'bit-perfect',
   'player.exclusive_hint':
       'Exclusive / bit-perfect - audio is sent to the DAC unchanged',
-  'player.exclusive_blocked': 'Can\'t be used while exclusive mode is on. Audio is sent to the DAC unchanged.',
+  'player.exclusive_blocked':
+      'Can\'t be used while exclusive mode is on. Audio is sent to the DAC unchanged.',
   'player.failed': 'Playback failed',
   'player.copy': 'Copy now playing',
   'player.copied': 'Copied to clipboard',
@@ -260,7 +261,8 @@ const kEnglishCopy = <String, String>{
   'folders.watched': 'Watched folders',
   'folders.permission': 'Storage permission is required to scan music folders',
   'folders.open_failed': 'Could not open that folder',
-  'folders.android_unusable': 'This folder cannot be scanned. Pick a folder on internal storage, such as Music.',
+  'folders.android_unusable':
+      'This folder cannot be scanned. Pick a folder on internal storage, such as Music.',
   'output.scanning': 'Scanning audio devices…',
   'output.scan_failed': 'Could not scan: {error}',
   'output.switching': 'Switching…',
@@ -271,15 +273,19 @@ const kEnglishCopy = <String, String>{
   'output.select': 'Select',
   'output.shared': 'Shared',
   'output.exclusive': 'Exclusive',
-  'output.alsa': 'Exclusive / bit-perfect is only available on ALSA hardware devices (hw:). PipeWire and other mixer outputs stay in shared mode. Switching to exclusive pauses other apps on the sound card.',
+  'output.alsa':
+      'Exclusive / bit-perfect is only available on ALSA hardware devices (hw:). PipeWire and other mixer outputs stay in shared mode. Switching to exclusive pauses other apps on the sound card.',
   'output.busy':
       'Could not open exclusive output. The device is in use by another app.',
   'output.switch_failed': 'Could not switch output device.',
-  'playback.exclusive': 'Exclusive mode is on. Crossfade, ReplayGain, skip silence, and playback speed can\'t be used.',
+  'playback.exclusive':
+      'Exclusive mode is on. Crossfade, ReplayGain, skip silence, and playback speed can\'t be used.',
   'playback.gapless': 'Gapless playback',
-  'playback.gapless_sub': 'Removes silence between consecutive tracks for seamless album listening.',
+  'playback.gapless_sub':
+      'Removes silence between consecutive tracks for seamless album listening.',
   'playback.crossfade': 'Crossfade',
-  'playback.crossfade_sub': 'Fade the ending track out while fading the next one in. Disabled when gapless is on.',
+  'playback.crossfade_sub':
+      'Fade the ending track out while fading the next one in. Disabled when gapless is on.',
   'playback.off': 'Off',
   'playback.s2': '2s',
   'playback.s4': '4s',
@@ -290,31 +296,39 @@ const kEnglishCopy = <String, String>{
       'Normalises loudness using tags embedded in the file.',
   'playback.auto': 'Auto',
   'playback.preamp': 'Pre-amp',
-  'playback.preamp_sub': 'Boost or cut applied before ReplayGain. Negative values prevent clipping.',
+  'playback.preamp_sub':
+      'Boost or cut applied before ReplayGain. Negative values prevent clipping.',
   'playback.skip_silence': 'Skip silence',
-  'playback.skip_silence_sub': 'Skips leading/trailing silence at track boundaries. Useful for live recordings.',
+  'playback.skip_silence_sub':
+      'Skips leading/trailing silence at track boundaries. Useful for live recordings.',
   'playback.speed': 'Playback speed',
   'playback.speed_sub': 'Play faster or slower. Pitch follows the speed.',
   'playback.stop_after': 'Stop after',
   'playback.stop_after_sub':
       'Automatically stops playback after the current track or album finishes.',
-  'dsp.exclusive': 'Exclusive mode is on. EQ, soft-clip, stereo width, and Haas delay can\'t be used.',
+  'dsp.exclusive':
+      'Exclusive mode is on. EQ, soft-clip, stereo width, and Haas delay can\'t be used.',
   'dsp.soft_clip': 'Soft-clip limiter',
-  'dsp.soft_clip_sub': 'Prevents digital clipping above 0 dBFS. Recommended with ReplayGain pre-amp or EQ boosts.',
+  'dsp.soft_clip_sub':
+      'Prevents digital clipping above 0 dBFS. Recommended with ReplayGain pre-amp or EQ boosts.',
   'dsp.width': 'Stereo Width',
-  'dsp.width_sub': 'M/S expansion. Below 1.0 narrows the image; above 1.0 pushes instruments further apart. 1.0 = off.',
+  'dsp.width_sub':
+      'M/S expansion. Below 1.0 narrows the image; above 1.0 pushes instruments further apart. 1.0 = off.',
   'dsp.haas': 'Haas Delay',
-  'dsp.haas_sub': 'Micro-delay on the right channel (0–25 ms) to create depth and front-back separation.',
+  'dsp.haas_sub':
+      'Micro-delay on the right channel (0–25 ms) to create depth and front-back separation.',
   'display.language': 'Language',
   'display.english': 'English',
   'display.system': 'System',
-  'display.language_sub': 'System, English, or a translation file. The percent is how many lines replaced English.',
+  'display.language_sub':
+      'System, English, or a translation file. The percent is how many lines replaced English.',
   'display.theme': 'Theme',
   'display.theme_sub': 'Colour scheme for the app.',
   'display.dark': 'Dark',
   'display.light': 'Light',
   'display.framework': 'UI framework',
-  'display.framework_sub': 'Same layout. Default is the Aqloss look. Material 3 follows Google\'s design.',
+  'display.framework_sub':
+      'Same layout. Default is the Aqloss look. Material 3 follows Google\'s design.',
   'display.default': 'Default',
   'display.material': 'Material Design 3',
   'display.sidebar': 'Sidebar style',
@@ -325,18 +339,23 @@ const kEnglishCopy = <String, String>{
   'display.dynamic_sub':
       'Use system wallpaper colours (Android 12+, Windows 11, GNOME).',
   'display.gpu': 'Hardware acceleration',
-  'display.gpu_sub': 'OpenGL rendering for the interface. Turn off to use Flutter’s software renderer if the UI flickers; restart Aqloss after changing.',
+  'display.gpu_sub':
+      'OpenGL rendering for the interface. Turn off to use Flutter’s software renderer if the UI flickers; restart Aqloss after changing.',
   'display.motion': 'Reduce motion',
-  'display.motion_sub': 'Skip waves, toasts, page motion, and the loading spinner. Also follows the system reduce-motion setting.',
+  'display.motion_sub':
+      'Skip waves, toasts, page motion, and the loading spinner. Also follows the system reduce-motion setting.',
   'display.title_bar': 'Show title bar',
   'display.title_bar_sub':
       'In-app min, max, and close. Turn this off on a tiling window manager.',
   'display.tray': 'Close to tray',
-  'display.tray_sub': 'Closing the window keeps music playing. Quit from the tray icon to exit.',
+  'display.tray_sub':
+      'Closing the window keeps music playing. Quit from the tray icon to exit.',
   'display.art': 'Album art background',
-  'display.art_sub': 'Blurred album art behind the player. Disable on low-end devices to save GPU.',
+  'display.art_sub':
+      'Blurred album art behind the player. Disable on low-end devices to save GPU.',
   'display.now_playing': 'Now playing card',
-  'display.now_playing_sub': 'Large card at the top of library pages. Off by default; the bottom bar already shows the current track.',
+  'display.now_playing_sub':
+      'Large card at the top of library pages. Off by default; the bottom bar already shows the current track.',
   'display.format': 'Format details in library',
   'display.format_sub': 'Shows bit depth and sample rate next to each track.',
   'display.spectrum': 'Spectrum analyser',
@@ -373,12 +392,14 @@ const kEnglishCopy = <String, String>{
   'plugins.install_ask': 'Install "{name}"?',
   'plugins.no_permissions':
       'This plugin does not request any extra permissions.',
-  'plugins.permissions': 'This plugin requests the permissions below. Only install plugins from sources you trust.',
+  'plugins.permissions':
+      'This plugin requests the permissions below. Only install plugins from sources you trust.',
   'plugins.perm_http': 'Outgoing HTTP requests',
   'plugins.perm_files': 'Read files inside the plugin folder',
   'plugins.perm_titlebar': 'Change the window title bar color',
   'plugins.installed': 'The "{name}" plugin was successfully installed.',
-  'plugins.invalid': 'This is not a valid .aqx file. It may be corrupted or not a ZIP archive.',
+  'plugins.invalid':
+      'This is not a valid .aqx file. It may be corrupted or not a ZIP archive.',
   'plugins.missing_manifest': 'plugin.json was not found in the .aqx file.',
   'plugins.already':
       '"{name}" is already installed. Uninstall it first before reinstalling.',
@@ -401,11 +422,13 @@ const kEnglishCopy = <String, String>{
   'updates.timeout': 'GitHub timed out. Try again.',
   'updates.offline': 'No network. Check the connection and try again.',
   'updates.nightly': 'Nightly build',
-  'updates.nightly_body': 'This is a rolling build from main. Features may be unfinished or break. Use a GitHub or Flathub release if you want something stable.',
+  'updates.nightly_body':
+      'This is a rolling build from main. Features may be unfinished or break. Use a GitHub or Flathub release if you want something stable.',
   'updates.ok': 'OK',
   'integrations.none': 'No integrations available on this platform.',
   'integrations.discord': 'Discord Rich Presence',
-  'integrations.discord_sub': 'Shows the current track in your Discord status. Requires Discord to be running.',
+  'integrations.discord_sub':
+      'Shows the current track in your Discord status. Requires Discord to be running.',
   'integrations.lastfm': 'Scrobble to Last.fm',
   'integrations.lastfm_sub':
       'Submit track plays to Last.fm after 50% played or 4 minutes.',
@@ -418,10 +441,12 @@ const kEnglishCopy = <String, String>{
   'integrations.loved_count':
       'Loved {count} library tracks from {total} remote likes.',
   'integrations.sync_loved': 'Sync loved tracks',
-  'integrations.sync_loved_sub': 'Mark local files as loved when they match likes on Last.fm or ListenBrainz.',
+  'integrations.sync_loved_sub':
+      'Mark local files as loved when they match likes on Last.fm or ListenBrainz.',
   'integrations.sync': 'Sync',
   'integrations.api_required': 'API Key required',
-  'integrations.api_missing': 'This build doesn\'t include a Last.fm API key. Get a free key at https://last.fm/api/account/create, then enter it below.',
+  'integrations.api_missing':
+      'This build doesn\'t include a Last.fm API key. Get a free key at https://last.fm/api/account/create, then enter it below.',
   'integrations.enter_api': 'Enter API key',
   'integrations.signed_in': 'Signed in as {name}',
   'integrations.signed_out': 'Not signed in',
@@ -452,7 +477,8 @@ const kEnglishCopy = <String, String>{
   'integrations.lb_user_token': 'User token',
   'integrations.lb_invalid': 'Invalid token.',
   'support.title': 'Support the project',
-  'support.body': 'Aqloss is free software. If you want to help keep development going, pick a platform below.',
+  'support.body':
+      'Aqloss is free software. If you want to help keep development going, pick a platform below.',
   'support.international': 'International',
   'support.international_sub': 'Cards and most currencies.',
   'support.indonesia': 'Indonesia',

@@ -744,8 +744,9 @@ class _FormatRow extends ConsumerWidget {
           if (isExclusive)
             _Badge(
               tr('player.bit_perfect'),
-              color: Theme.of(context).colorScheme.onSurface
-                  .withValues(alpha: 0.06),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.06),
               soft: soft,
             ),
         ],

@@ -384,8 +384,9 @@ class _MoreMenu extends ConsumerWidget {
         tr('plugins.uninstall_body'),
         style: TextStyle(
           fontSize: 13,
-          color: Theme.of(context).colorScheme.onSurface
-              .withValues(alpha: 0.55),
+          color: Theme.of(
+            context,
+          ).colorScheme.onSurface.withValues(alpha: 0.55),
         ),
       ),
       actions: [

@@ -299,8 +299,9 @@ class _SettingsWatcherState extends ConsumerState<SettingsWatcher> {
     message = tr(message);
     if (!mounted) return;
     if (Overlay.maybeOf(context) == null) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     QToast.show(context, message, duration: const Duration(seconds: 3));

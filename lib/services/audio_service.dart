@@ -33,8 +33,9 @@ class AudioService {
           _recovering = true;
           Logger.debugAudioService('FREEZE detected - recovering engine');
           try {
-            await Future(() => backend.recoverEngine())
-                .timeout(const Duration(seconds: 6));
+            await Future(
+              () => backend.recoverEngine(),
+            ).timeout(const Duration(seconds: 6));
             _engineReady = true;
             Logger.debugAudioService('recoverEngine() OK');
             onFreezeDetected?.call();
@@ -74,8 +75,9 @@ class AudioService {
     _deviceWatchdog = Timer.periodic(const Duration(seconds: 3), (_) async {
       if (_reinitingForDevice || _recovering) return;
       try {
-        final devices = await Future(() => backend.enumerateAudioDevices())
-            .timeout(const Duration(seconds: 3));
+        final devices = await Future(
+          () => backend.enumerateAudioDevices(),
+        ).timeout(const Duration(seconds: 3));
 
         final ids = devices.map((d) => d.id).toList()..sort();
         final defaultId = devices.where((d) => d.isDefault).firstOrNull?.id;

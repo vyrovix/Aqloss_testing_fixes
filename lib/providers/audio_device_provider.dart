@@ -63,8 +63,9 @@ class AudioDeviceNotifier extends AsyncNotifier<AudioDeviceState> {
     state = AsyncValue.data(current.copyWith(isSwitching: true));
 
     try {
-      final raw = await Future(() => backend.enumerateAudioDevices())
-          .timeout(const Duration(seconds: 10));
+      final raw = await Future(
+        () => backend.enumerateAudioDevices(),
+      ).timeout(const Duration(seconds: 10));
 
       final entries = raw
           .map(

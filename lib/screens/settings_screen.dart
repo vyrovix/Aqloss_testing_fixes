@@ -1145,8 +1145,9 @@ class _AudioDeviceSection extends ConsumerWidget {
                           'Exception: ',
                           '',
                         );
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(text)));
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(text)));
                       }
                     },
                   ),
@@ -2539,8 +2540,9 @@ class _IntegrationsPane extends ConsumerWidget {
                   tr('integrations.none'),
                   style: TextStyle(
                     fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.36),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.36),
                   ),
                 ),
               ),
@@ -2698,8 +2700,9 @@ class _AboutPane extends ConsumerWidget {
   const _AboutPane({required this.onOpenSupport});
 
   void _snack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(tr(message))));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(tr(message))));
   }
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
@@ -2765,8 +2768,9 @@ class _AboutPane extends ConsumerWidget {
                   Icon(
                     Icons.favorite_border_rounded,
                     size: 15,
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.22),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2774,8 +2778,9 @@ class _AboutPane extends ConsumerWidget {
                       tr('support.title'),
                       style: TextStyle(
                         fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.42),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.42),
                       ),
                     ),
                   ),
@@ -2794,8 +2799,9 @@ class _AboutPane extends ConsumerWidget {
                   Icon(
                     Icons.folder_rounded,
                     size: 15,
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.22),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2803,8 +2809,9 @@ class _AboutPane extends ConsumerWidget {
                       tr('support.logs'),
                       style: TextStyle(
                         fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.42),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.42),
                       ),
                     ),
                   ),
@@ -2828,8 +2835,9 @@ class _AboutPane extends ConsumerWidget {
                   Icon(
                     Icons.backup_rounded,
                     size: 15,
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.22),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2837,8 +2845,9 @@ class _AboutPane extends ConsumerWidget {
                       tr('support.backup'),
                       style: TextStyle(
                         fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.42),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.42),
                       ),
                     ),
                   ),

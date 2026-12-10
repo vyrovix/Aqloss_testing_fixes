@@ -262,8 +262,9 @@ class _M3SeekBarState extends State<M3SeekBar> {
             children: [
               Text(
                 m3FormatDuration(position),
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: cs.onSurfaceVariant),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant),
               ),
               Text(
                 m3FormatDuration(widget.duration),
